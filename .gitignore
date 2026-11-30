@@ -1,20 +1,56 @@
-# Python
+# Python bytecode and caches
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
-# Virtual environment
+# Virtual environments
 .venv/
 venv/
+env/
+ENV/
 
-# Environment variables and API keys
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 .streamlit/secrets.toml
 
-# Vector databases
+# Packaging and build output
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Application-generated data
+data/raw/*
+data/processed/*
+data/chroma_db/*
 chroma_db/
 vector_store/
 
-# Mac system files
+# Evaluation output
+evaluation/evaluation_results.csv
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# IDE and editor settings
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operating-system files
 .DS_Store
+Thumbs.db
