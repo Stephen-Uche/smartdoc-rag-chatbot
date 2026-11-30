@@ -1,0 +1,13 @@
+
+langchain
+langchain-community
+langchain-openai
+langchain-chroma
+langchain-text-splitters
+chromadb
+streamlit
+pypdf
+python-docx
+python-dotenv
+tiktoken
+pytest
