@@ -32,4 +32,4 @@ class Settings:
 
 
 settings = Settings()
-settings.validate()
+#settings.validate()
