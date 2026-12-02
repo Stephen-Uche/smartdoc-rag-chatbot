@@ -951,3 +951,203 @@ Streamlit normally opens `http://localhost:8501`. Upload a document, select **In
 
 ---
 
+## 16. Add automated tests
+
+The tests should not require an API key or network access.
+
+Create `tests/test_chunking.py`:
+
+```python
+# Imports pytest for exception assertions and test execution.
+import pytest
+# Imports LangChain's document container for constructing test input.
+from langchain_core.documents import Document
+
+# Imports the production function being tested.
+from app.ingestion.text_processor import split_documents
+
+
+# Verifies that long content is chunked and retains its source metadata.
+def test_long_document_is_split_and_metadata_is_preserved():
+    # Creates a document long enough to exceed the configured test chunk size.
+    document = Document(page_content="word " * 300, metadata={"source": "notes.txt"})
+
+    # Splits the document into small chunks with a 20-character overlap.
+    chunks = split_documents([document], chunk_size=120, chunk_overlap=20)
+
+    # Confirms that the long document produced multiple chunks.
+    assert len(chunks) > 1
+    # Confirms that every chunk inherited the original source filename.
+    assert all(chunk.metadata["source"] == "notes.txt" for chunk in chunks)
+    # Confirms that chunk IDs are sequential integers beginning at zero.
+    assert [chunk.metadata["chunk_id"] for chunk in chunks] == list(
+        # Builds the expected ID sequence using the actual number of chunks.
+        range(len(chunks))
+        # Finishes construction of the expected list of IDs.
+    )
+
+
+# Verifies that overlap cannot equal the entire chunk size.
+def test_invalid_overlap_is_rejected():
+    # Expects the validation code to raise ValueError for invalid settings.
+    with pytest.raises(ValueError):
+        # Supplies equal chunk and overlap sizes to trigger the error.
+        split_documents([], chunk_size=100, chunk_overlap=100)
+```
+
+Create `tests/test_document_loader.py`:
+
+```python
+# Imports pytest for checking expected exceptions.
+import pytest
+
+# Imports the single-file document-loading function under test.
+from app.ingestion.document_loader import load_document
+
+
+# Verifies that a UTF-8 text file is loaded with content and metadata.
+def test_load_text_document(tmp_path):
+    # Creates a path inside pytest's automatically managed temporary directory.
+    file_path = tmp_path / "example.txt"
+    # Writes representative UTF-8 text into the temporary file.
+    file_path.write_text("SmartDoc retrieves useful context.", encoding="utf-8")
+
+    # Loads the temporary text file through the production loader.
+    documents = load_document(file_path)
+
+    # Confirms that the text loader returns exactly one document.
+    assert len(documents) == 1
+    # Confirms that the expected text appears in the loaded page content.
+    assert "useful context" in documents[0].page_content
+    # Confirms that the loader records the original filename as the source.
+    assert documents[0].metadata["source"] == "example.txt"
+
+
+# Verifies that unsupported file extensions are rejected clearly.
+def test_unsupported_extension_is_rejected(tmp_path):
+    # Creates a temporary path with an unsupported CSV extension.
+    file_path = tmp_path / "example.csv"
+    # Writes sample content so the file exists before validation occurs.
+    file_path.write_text("a,b", encoding="utf-8")
+
+    # Expects a ValueError whose message identifies an unsupported file type.
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        # Attempts to load the CSV file and triggers extension validation.
+        load_document(file_path)
+```
+
+Create `tests/test_retriever.py`:
+
+```python
+# Imports pytest for asserting that invalid input raises an exception.
+import pytest
+
+# Imports the retrieval function being validated.
+from app.retrieval.retriever import retrieve_documents
+
+
+# Verifies that a question containing only whitespace is rejected.
+def test_empty_question_is_rejected():
+    # Expects the exact validation error category and matching message text.
+    with pytest.raises(ValueError, match="Question cannot be empty"):
+        # Passes whitespace so stripping the question produces an empty string.
+        retrieve_documents("   ")
+```
+
+Create `tests/test_rag_pipeline.py`:
+
+```python
+# Imports LangChain's document type for building retrieved test evidence.
+from langchain_core.documents import Document
+# Imports a deterministic fake chat model that makes tests network-independent.
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+# Imports the RAG functions exercised by this test module.
+from app.generation.rag_pipeline import answer_question, format_context
+
+
+# Verifies that formatted context includes human-readable source information.
+def test_format_context_includes_source_and_page():
+    # Creates a list containing one simulated retrieved PDF page.
+    documents = [
+        # Builds the document content and its loader-style metadata.
+        Document(
+            # Supplies the evidence text that should appear in formatted context.
+            page_content="RAG combines retrieval and generation.",
+            # Uses zero-based page metadata to test conversion to page one.
+            metadata={"source": "guide.pdf", "page": 0},
+            # Finishes construction of the test document.
+        )
+        # Finishes the list of retrieved test documents.
+    ]
+
+    # Converts the test document into the model-ready context string.
+    context = format_context(documents)
+
+    # Confirms that source numbering, filename, and one-based page are present.
+    assert "Source 1: guide.pdf, page 1" in context
+    # Confirms that the document's evidence text is included.
+    assert "retrieval and generation" in context
+
+
+# Verifies that the pipeline returns both a generated answer and its sources.
+def test_answer_question_returns_answer_and_sources():
+    # Creates deterministic evidence for the fake retrieval step.
+    documents = [
+        # Builds a text document containing the expected answer.
+        Document(
+            # Supplies the passage that answers the test question.
+            page_content="The launch date is 15 June.",
+            # Identifies the source file for the returned citation data.
+            metadata={"source": "plan.txt"},
+            # Finishes construction of the retrieved document.
+        )
+        # Finishes the fake retriever's document list.
+    ]
+
+    # Defines a test retriever with the same arguments as the real retriever.
+    def fake_retriever(question, k):
+        # Returns fixed evidence without accessing Chroma or an embedding API.
+        return documents
+
+    # Creates a fake model that returns one predetermined response.
+    fake_llm = FakeListChatModel(responses=["The launch date is 15 June [Source 1]."])
+
+    # Runs the pipeline with injected fake retrieval and language-model dependencies.
+    result = answer_question(
+        # Supplies the question and replaces external services with test doubles.
+        "When is the launch?", retriever=fake_retriever, llm=fake_llm
+        # Finishes the pipeline invocation.
+    )
+
+    # Confirms that the generated answer contains the expected date.
+    assert "15 June" in result["answer"]
+    # Confirms that the structured source record contains the expected filename.
+    assert result["sources"][0]["source"] == "plan.txt"
+
+
+# Verifies that missing evidence produces a fallback without creating an LLM.
+def test_no_documents_returns_fallback_without_calling_llm():
+    # Defines a retriever that simulates finding no relevant documents.
+    def empty_retriever(question, k):
+        # Returns an empty evidence list for every question.
+        return []
+
+    # Runs the pipeline with no injected model; the early fallback must avoid one.
+    result = answer_question("Unknown?", retriever=empty_retriever)
+
+    # Confirms that the answer clearly reports that evidence was not found.
+    assert "could not find" in result["answer"]
+    # Confirms that the fallback response contains no source records.
+    assert result["sources"] == []
+```
+
+Run all tests:
+
+```bash
+python -m pytest -q
+```
+
+These are unit tests. A separate, optional integration test can use a temporary Chroma collection and a real API key to verify the complete path.
+
+---
