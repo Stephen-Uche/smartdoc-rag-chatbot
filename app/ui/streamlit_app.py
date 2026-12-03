@@ -1,83 +1,35 @@
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
 import streamlit as st
 
-from app.config import settings
-from app.generation.rag_pipeline import answer_question
-from app.ingestion.document_loader import load_documents
-from app.ingestion.text_processor import split_documents
-from app.retrieval.vector_store import add_documents
+st.set_page_config(
+    page_title="SmartDoc RAG",
+    page_icon="📚",
+    layout="wide",
+)
 
+if "chat_activity" not in st.session_state:
+    st.session_state.chat_activity = []
 
-st.set_page_config(page_title="SmartDoc RAG Chatbot", page_icon="📚")
-st.title("📚 SmartDoc RAG Chatbot")
-st.caption("Upload documents, index them, and ask grounded questions.")
+chat_page = st.Page(
+    "app_pages/chat.py",
+    title="Chat",
+    icon=":material/chat:",
+    default=True,
+    help="Upload documents, index them, and ask grounded questions.",
+)
 
+evaluation_page = st.Page(
+    "app_pages/evaluation.py",
+    title="Evaluation",
+    icon=":material/analytics:",
+    help=(
+        "Review answer accuracy, retrieval quality, response time, "
+        "and automated test results."
+    ),
+)
 
-with st.sidebar:
-    st.header("Documents")
-    uploaded_files = st.file_uploader(
-        "Upload PDF, DOCX, TXT, or Markdown files",
-        type=["pdf", "docx", "txt", "md"],
-        accept_multiple_files=True,
-    )
+selected_page = st.navigation(
+    [chat_page, evaluation_page],
+    position="sidebar",
+)
 
-    if st.button("Index documents", disabled=not uploaded_files):
-        try:
-            settings.validate()
-            with st.spinner("Reading and indexing documents..."):
-                with TemporaryDirectory() as temporary_directory:
-                    paths = []
-                    for uploaded_file in uploaded_files:
-                        path = Path(temporary_directory) / uploaded_file.name
-                        path.write_bytes(uploaded_file.getbuffer())
-                        paths.append(path)
-
-                    documents = load_documents(paths)
-                    chunks = split_documents(
-                        documents,
-                        chunk_size=settings.chunk_size,
-                        chunk_overlap=settings.chunk_overlap,
-                    )
-                    add_documents(chunks)
-            st.success(f"Indexed {len(chunks)} chunks.")
-        except Exception as error:
-            st.error(f"Indexing failed: {error}")
-
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
-
-question = st.chat_input("Ask a question about your documents")
-if question:
-    st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user"):
-        st.markdown(question)
-
-    with st.chat_message("assistant"):
-        try:
-            with st.spinner("Searching documents..."):
-                result = answer_question(question)
-            st.markdown(result["answer"])
-
-            if result["sources"]:
-                with st.expander("Retrieved sources"):
-                    for index, source in enumerate(result["sources"], start=1):
-                        page = f", page {source['page']}" if source["page"] else ""
-                        st.markdown(
-                            f"**Source {index}: {source['source']}{page}**\n\n"
-                            f"{source['content']}"
-                        )
-                        st.divider()
-        except Exception as error:
-            result = {"answer": f"Unable to answer: {error}", "sources": []}
-            st.error(result["answer"])
-
-    st.session_state.messages.append(
-        {"role": "assistant", "content": result["answer"]}
-    )
+selected_page.run()

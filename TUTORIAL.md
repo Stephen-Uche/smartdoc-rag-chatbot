@@ -7,7 +7,9 @@ This tutorial builds a small Retrieval-Augmented Generation (RAG) application th
 3. converts the chunks into OpenAI embeddings;
 4. stores and searches those embeddings with ChromaDB;
 5. sends the retrieved context to an OpenAI chat model; and
-6. displays the answer and its sources in Streamlit.
+6. displays the answer and its sources in a Streamlit Chat page; and
+7. reports answer accuracy, retrieval quality, response time, and test health on
+   a Streamlit Evaluation page.
 
 The guide assumes basic Python knowledge, but no previous LangChain or RAG experience.
 
@@ -103,11 +105,15 @@ smartdoc-rag-chatbot/
 │   │   └── rag_pipeline.py
 │   └── ui/
 │       ├── __init__.py
-│       └── streamlit_app.py
+│       ├── streamlit_app.py
+│       └── app_pages/
+│           ├── chat.py
+│           └── evaluation.py
 ├── docs/
 ├── evaluation/
 │   ├── evaluate_answers.py
 │   ├── evaluate_retrieval.py
+│   ├── run_evaluation.py
 │   └── test_questions.json
 └── tests/
     ├── test_chunking.py
@@ -256,6 +262,7 @@ class Settings:
 settings = Settings()
 # Validate configuration immediately so startup fails fast on invalid values.
 settings.validate()
+```
 
 ---
 
@@ -752,11 +759,17 @@ The exact number depends on the document and chunk settings.
 
 ---
 
-## 15. Build the Streamlit interface
+## 15. Build the multipage Streamlit interface
 
-Create `app/ui/streamlit_app.py`:
+The Streamlit entry point acts as a router. The chat and evaluation screens are
+registered pages relative to that entry point. First create
+`app/ui/app_pages/chat.py` with the chat interface:
 
 ```python
+# Measures end-to-end response latency for live chat telemetry.
+import time
+# Creates portable UTC timestamps for activity shared across pages.
+from datetime import datetime, timezone
 # Imports Path for building filesystem paths to temporary uploaded files.
 from pathlib import Path
 # Imports a context manager that creates and automatically removes a temporary folder.
@@ -777,10 +790,8 @@ from app.ingestion.text_processor import split_documents
 from app.retrieval.vector_store import add_documents
 
 
-# Configures the browser-tab title and icon before rendering other page elements.
-st.set_page_config(page_title="SmartDoc RAG Chatbot", page_icon="📚")
 # Displays the main heading at the top of the application.
-st.title("📚 SmartDoc RAG Chatbot")
+st.title("SmartDoc RAG chatbot")
 # Displays a short explanation of the application's workflow.
 st.caption("Upload documents, index them, and ask grounded questions.")
 
@@ -859,6 +870,8 @@ for message in st.session_state.messages:
 question = st.chat_input("Ask a question about your documents")
 # Continues only after the user submits a non-empty question.
 if question:
+    # Starts the end-to-end timer before retrieval and answer generation.
+    response_started = time.perf_counter()
     # Saves the user's question in the session's chat history.
     st.session_state.messages.append({"role": "user", "content": question})
     # Opens a user-styled chat bubble for the new question.
@@ -908,12 +921,82 @@ if question:
         {"role": "assistant", "content": result["answer"]}
         # Finishes the session-history append operation.
     )
+    # Records live telemetry separately from the labeled evaluation benchmark.
+    response_seconds = time.perf_counter() - response_started
+    st.session_state.chat_activity.append(
+        {
+            "asked_at": datetime.now(timezone.utc).isoformat(),
+            "question": question,
+            "answer": result["answer"],
+            "response_seconds": round(response_seconds, 3),
+            "sources": sorted(
+                {
+                    source["source"]
+                    for source in result["sources"]
+                    if source.get("source")
+                }
+            ),
+            "source_count": len(result["sources"]),
+            "succeeded": not result["answer"].startswith("Unable to answer:"),
+        }
+    )
 ```
+
+Now create the entry-point router in `app/ui/streamlit_app.py`:
+
+```python
+import streamlit as st
+
+
+st.set_page_config(
+    page_title="SmartDoc RAG",
+    page_icon="📚",
+    layout="wide",
+)
+
+# This non-widget state is shared by the Chat and Evaluation pages for the
+# lifetime of the current browser session.
+if "chat_activity" not in st.session_state:
+    st.session_state.chat_activity = []
+
+chat_page = st.Page(
+    "app_pages/chat.py",
+    title="Chat",
+    icon=":material/chat:",
+    default=True,
+    help="Upload documents, index them, and ask grounded questions.",
+)
+
+evaluation_page = st.Page(
+    "app_pages/evaluation.py",
+    title="Evaluation",
+    icon=":material/analytics:",
+    help=(
+        "Review answer accuracy, retrieval quality, response time, "
+        "and automated test results."
+    ),
+)
+
+selected_page = st.navigation(
+    [chat_page, evaluation_page],
+    position="sidebar",
+)
+selected_page.run()
+```
+
+Page paths passed to `st.Page` are relative to `streamlit_app.py`. Do not use
+`app/ui/app_pages/chat.py` here, and do not add manual `st.page_link` calls for
+these registered pages. `st.navigation` renders the sidebar navigation.
+
+`chat_activity` is session telemetry, not a persistent audit log. It survives
+normal Streamlit reruns and page switches, but it is lost when the browser
+session ends or the server restarts. Store it in a database if cross-session
+history is required.
 
 Run the application from the repository root:
 
 ```bash
-export OPENAI_API_KEY=""
+export OPENAI_API_KEY="your-real-key"
 ```
 
 Confirm you are in the repository root:
@@ -949,7 +1032,9 @@ Run Streamlit with the repository root added to PYTHONPATH:
 PYTHONPATH=. python -m streamlit run app/ui/streamlit_app.py
 ```
 
-Streamlit normally opens `http://localhost:8501`. Upload a document, select **Index documents**, and then ask a question whose answer is present in the document.
+Streamlit normally opens `http://localhost:8501`. Select **Chat**, upload a
+document, choose **Index documents**, and ask a question whose answer is present
+in the document. The **Evaluation** page is completed in Section 17.
 
 > Re-indexing the same file adds duplicate chunks in this tutorial implementation. To start clean during development, stop the app and remove the `.chroma/` directory.
 
@@ -1156,7 +1241,7 @@ These are unit tests. A separate, optional integration test can use a temporary 
 
 ---
 
-## 17. Evaluate retrieval quality
+## 17. Evaluate and display quality metrics
 
 RAG evaluation should separate two questions:
 
@@ -1249,7 +1334,427 @@ python -m evaluation.evaluate_retrieval
 python -m evaluation.evaluate_answers
 ```
 
-Keyword checks are transparent but limited. A serious evaluation set should include manually reviewed questions, expected evidence, answer correctness, faithfulness, refusal behavior, latency, and cost.
+### Generate one dashboard report
+
+The Streamlit dashboard reads a generated JSON report instead of calling OpenAI
+on every Streamlit rerun. Create `evaluation/run_evaluation.py` to combine the
+question checks, latency measurements, and automated-test result:
+
+```python
+import json
+import math
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.generation.rag_pipeline import answer_question
+from app.retrieval.retriever import retrieve_documents
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+QUESTIONS_PATH = PROJECT_ROOT / "evaluation" / "test_questions.json"
+RESULTS_PATH = PROJECT_ROOT / "evaluation" / "results.json"
+
+
+def percentile(values: list[float], percentage: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = max(0, math.ceil((percentage / 100) * len(ordered)) - 1)
+    return ordered[index]
+
+
+def run_pytest() -> dict:
+    process = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "--tb=no"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = f"{process.stdout}\n{process.stderr}"
+
+    def count(pattern: str) -> int:
+        match = re.search(pattern, output)
+        return int(match.group(1)) if match else 0
+
+    passed = count(r"(\d+) passed")
+    failed = count(r"(\d+) failed")
+    errors = count(r"(\d+) errors?")
+    total = passed + failed + errors
+    return {
+        "passed": passed,
+        "failed": failed,
+        "errors": errors,
+        "total": total,
+        "pass_rate": passed / total if total else 0.0,
+        "exit_code": process.returncode,
+    }
+
+
+def run_evaluation() -> dict:
+    cases = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
+    details = []
+    retrieval_hits = 0
+    accurate_answers = 0
+    response_times = []
+
+    for case in cases:
+        retrieval_started = time.perf_counter()
+        documents = retrieve_documents(case["question"])
+        retrieval_seconds = time.perf_counter() - retrieval_started
+        sources = {
+            Path(document.metadata.get("source", "")).name
+            for document in documents
+        }
+        retrieval_passed = case["expected_source"] in sources
+        retrieval_hits += int(retrieval_passed)
+
+        answer_started = time.perf_counter()
+        result = answer_question(case["question"])
+        response_seconds = time.perf_counter() - answer_started
+        response_times.append(response_seconds)
+
+        expected_terms = case["expected_answer_terms"]
+        answer_passed = all(
+            term.casefold() in result["answer"].casefold()
+            for term in expected_terms
+        )
+        accurate_answers += int(answer_passed)
+        details.append(
+            {
+                "question": case["question"],
+                "answer": result["answer"],
+                "expected_source": case["expected_source"],
+                "retrieved_sources": sorted(sources),
+                "retrieval_passed": retrieval_passed,
+                "answer_passed": answer_passed,
+                "expected_terms": expected_terms,
+                "retrieval_seconds": round(retrieval_seconds, 3),
+                "response_seconds": round(response_seconds, 3),
+            }
+        )
+
+    total = len(cases)
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "summary": {
+            "answer_accuracy": accurate_answers / total if total else 0.0,
+            "retrieval_hit_rate": retrieval_hits / total if total else 0.0,
+            "average_response_seconds": (
+                sum(response_times) / len(response_times)
+                if response_times
+                else 0.0
+            ),
+            "p95_response_seconds": percentile(response_times, 95),
+            "questions_evaluated": total,
+        },
+        "code_quality": run_pytest(),
+        "details": details,
+    }
+
+
+def write_evaluation_report() -> dict:
+    report = run_evaluation()
+    temporary_path = RESULTS_PATH.with_suffix(".json.tmp")
+    temporary_path.write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8",
+    )
+    temporary_path.replace(RESULTS_PATH)
+    return report
+
+
+if __name__ == "__main__":
+    write_evaluation_report()
+    print(f"Evaluation written to {RESULTS_PATH}")
+```
+
+The four headline metrics are deliberately explicit:
+
+| Metric | Definition |
+| --- | --- |
+| Answer accuracy | Answers containing every expected term / total questions |
+| Retrieval quality | Questions whose expected source was retrieved / total questions |
+| Response time | Mean and P95 end-to-end generation latency |
+| Code quality | Passing tests / total tests completed by `pytest` |
+
+Generate the report after indexing the evaluation document:
+
+```bash
+python -m app.main docs/ai-ml-dl.md
+python -m evaluation.run_evaluation
+```
+
+This creates `evaluation/results.json`. It is generated output, so add it to
+`.gitignore`:
+
+```gitignore
+evaluation/results.json
+```
+
+### Display the report in Streamlit
+
+Create `app/ui/app_pages/evaluation.py`. Resolve the report from the project
+root so the page does not depend on the terminal's current directory:
+
+```python
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from evaluation.run_evaluation import write_evaluation_report
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+RESULTS_PATH = PROJECT_ROOT / "evaluation" / "results.json"
+
+
+@st.cache_data
+def load_results(modified_at: float) -> dict:
+    del modified_at
+    return json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
+
+
+def format_timestamp(value: str) -> str:
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return timestamp.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def render_chat_activity() -> None:
+    activity = st.session_state.get("chat_activity", [])
+
+    with st.container(border=True):
+        st.subheader("Latest chat activity")
+        st.caption(
+            "Live session telemetry is separate from the labeled benchmark "
+            "below. Accuracy is not calculated without an expected answer."
+        )
+
+        if not activity:
+            st.info(
+                "Ask a question on the Chat page to create live activity.",
+                title="No chat activity in this browser session",
+            )
+            return
+
+        latest = activity[-1]
+        with st.container(horizontal=True):
+            st.metric(
+                "Latest response time",
+                f"{latest['response_seconds']:.2f} s",
+                border=True,
+            )
+            st.metric(
+                "Retrieved passages",
+                str(latest["source_count"]),
+                border=True,
+            )
+            st.metric(
+                "Response status",
+                "Succeeded" if latest["succeeded"] else "Failed",
+                border=True,
+            )
+
+        st.markdown(f"**Latest question:** {latest['question']}")
+        st.markdown(latest["answer"])
+        source_text = ", ".join(latest["sources"]) or "No sources retrieved"
+        st.caption(
+            f"Answered {format_timestamp(latest['asked_at'])} · "
+            f"Sources: {source_text}"
+        )
+
+        activity_rows = [
+            {
+                "Time": format_timestamp(item["asked_at"]),
+                "Question": item["question"],
+                "Status": "Succeeded" if item["succeeded"] else "Failed",
+                "Sources": ", ".join(item["sources"]) or "None",
+                "Response time": item["response_seconds"],
+            }
+            for item in reversed(activity[-10:])
+        ]
+        st.dataframe(
+            activity_rows,
+            hide_index=True,
+            alt="Recent chat activity for this browser session",
+            column_config={
+                "Response time": st.column_config.NumberColumn(
+                    "Response time (s)", format="%.2f"
+                )
+            },
+        )
+
+
+st.title("Evaluation dashboard")
+st.caption("Answer quality, retrieval performance, latency, and test health.")
+st.caption(
+    "Running an evaluation calls OpenAI for every test question and may incur "
+    "API charges."
+)
+
+with st.container(horizontal=True):
+    run_requested = st.button(
+        "Run evaluation",
+        key="run_evaluation",
+        type="primary",
+        icon=":material/play_arrow:",
+    )
+    refresh_requested = st.button(
+        "Refresh report",
+        key="refresh_evaluation_report",
+        icon=":material/refresh:",
+    )
+
+if run_requested:
+    status = st.status("Running evaluation…", expanded=True)
+    try:
+        with status:
+            write_evaluation_report()
+            load_results.clear()
+        status.update(
+            label="Evaluation complete",
+            state="complete",
+            expanded=False,
+        )
+        st.success("The evaluation dashboard has been updated.")
+    except Exception as error:
+        status.update(label="Evaluation failed", state="error")
+        st.error(f"Evaluation failed: {error}")
+
+if refresh_requested:
+    load_results.clear()
+    st.success("The saved evaluation report has been reloaded.")
+
+render_chat_activity()
+
+st.subheader("Labeled benchmark")
+st.caption(
+    "These metrics use the expected sources and answer terms defined in "
+    "evaluation/test_questions.json."
+)
+
+if not RESULTS_PATH.exists():
+    st.info(
+        "Run `python -m evaluation.run_evaluation` to generate the report.",
+        title="No evaluation report found",
+    )
+    st.stop()
+
+report = load_results(RESULTS_PATH.stat().st_mtime)
+summary = report["summary"]
+tests = report["code_quality"]
+evaluated_at = datetime.fromisoformat(
+    report["generated_at"].replace("Z", "+00:00")
+).astimezone()
+
+st.caption(
+    f"Last evaluated: {evaluated_at:%Y-%m-%d %H:%M:%S %Z} · "
+    f"{summary['questions_evaluated']} questions"
+)
+
+with st.container(horizontal=True):
+    st.metric("Answer accuracy", f"{summary['answer_accuracy']:.1%}", border=True)
+    st.metric(
+        "Retrieval quality",
+        f"{summary['retrieval_hit_rate']:.1%}",
+        border=True,
+    )
+    st.metric(
+        "Average response time",
+        f"{summary['average_response_seconds']:.2f} s",
+        border=True,
+    )
+    st.metric("Code quality", f"{tests['pass_rate']:.1%}", border=True)
+
+response_data = pd.DataFrame(
+    {
+        "Question": [item["question"] for item in report["details"]],
+        "Response time": [
+            item["response_seconds"] for item in report["details"]
+        ],
+    }
+)
+
+with st.container(border=True):
+    st.subheader("Response time")
+    st.bar_chart(
+        response_data,
+        x="Question",
+        y="Response time",
+        x_label="Question",
+        y_label="Seconds",
+        alt="Response time for each evaluation question",
+    )
+    st.caption(
+        f"Mean: {summary['average_response_seconds']:.2f} seconds · "
+        f"P95: {summary['p95_response_seconds']:.2f} seconds"
+    )
+
+detail_rows = [
+    {
+        "Question": item["question"],
+        "Answer result": "Pass" if item["answer_passed"] else "Fail",
+        "Retrieval result": "Pass" if item["retrieval_passed"] else "Fail",
+        "Expected source": item["expected_source"],
+        "Retrieved sources": ", ".join(item["retrieved_sources"]),
+        "Response time": item["response_seconds"],
+    }
+    for item in report["details"]
+]
+
+with st.container(border=True):
+    st.subheader("Evaluation details")
+    st.dataframe(
+        detail_rows,
+        hide_index=True,
+        alt="Results for each evaluated question",
+        column_config={
+            "Response time": st.column_config.NumberColumn(
+                "Response time (s)", format="%.2f"
+            )
+        },
+    )
+
+with st.container(border=True):
+    st.subheader("Automated tests")
+    st.table(
+        {
+            "Passing tests": str(tests["passed"]),
+            "Failed tests": str(tests["failed"]),
+            "Errors": str(tests["errors"]),
+            "Test pass rate": f"{tests['pass_rate']:.1%}",
+        },
+        border="horizontal",
+        width="content",
+    )
+```
+
+The Evaluation page now has two intentionally different data sources:
+
+| Section | Source | What it can claim |
+| --- | --- | --- |
+| Latest chat activity | `st.session_state.chat_activity` | Question, answer, latency, retrieved sources, and success/failure for the current browser session |
+| Labeled benchmark | `evaluation/results.json` | Accuracy and retrieval quality against expected answers and sources |
+
+Do not merge live questions into the accuracy percentage automatically. A live
+question has no expected answer terms or expected source, so calling it correct
+or incorrect would be misleading. Add a reviewed case to
+`evaluation/test_questions.json` when it should become part of the benchmark.
+
+Converting all automated-test table values to strings avoids mixing integers
+and formatted percentages in one Arrow column.
+
+Keyword checks are transparent but limited. With only two evaluation questions,
+one failure changes a score by 50 percentage points. A serious evaluation set
+should include manually reviewed questions, expected evidence, answer
+correctness, faithfulness, refusal behavior, latency, and cost.
 
 ---
 
@@ -1286,12 +1791,16 @@ Run the evaluations:
 ```bash
 python -m evaluation.evaluate_retrieval
 python -m evaluation.evaluate_answers
+python -m evaluation.run_evaluation
 ```
 
-Finally, launch the steamlit interface:
+The first two commands provide focused console output. The third writes the
+combined report consumed by the Evaluation page.
+
+Finally, launch the Streamlit interface:
 
 ```bash
-streamlit run app/ui/streamlit_app.py
+PYTHONPATH=. python -m streamlit run app/ui/streamlit_app.py
 ```
 
 Use this manual checklist:
@@ -1302,6 +1811,13 @@ Use this manual checklist:
 - The answer includes source labels.
 - The source expander shows the retrieved text.
 - A question not covered by the document produces an honest fallback instead of an invented answer.
+- The sidebar contains registered **Chat** and **Evaluation** pages.
+- The Evaluation page shows accuracy, retrieval quality, latency, and test health.
+- The response-time chart and per-question results match `evaluation/results.json`.
+- After asking a new Chat question, **Latest chat activity** shows its question,
+  answer, latency, retrieved passages, sources, and response status without
+  requiring **Run evaluation**.
+- **Run evaluation** updates only the labeled benchmark questions.
 
 ---
 
@@ -1319,11 +1835,60 @@ Restart Streamlit.
 
 ### `ModuleNotFoundError: No module named 'app'`
 
-Run commands from the repository root and prefer module syntax:
+Run commands from the repository root, activate the virtual environment, and
+prefer module syntax:
+
+```bash
+source .venv/bin/activate
+python -m app.main docs/ai-ml-dl.md
+PYTHONPATH=. python -m streamlit run app/ui/streamlit_app.py
+```
+
+Do not run `python -m app.main.py`; the `-m` option accepts the module name
+`app.main`, not a filename.
+
+### `StreamlitPageNotFoundError`
+
+Define every internal page with `st.Page` and pass it to `st.navigation` before
+trying to navigate to it. Paths are relative to the entry point:
+
+```python
+chat_page = st.Page("app_pages/chat.py", title="Chat")
+evaluation_page = st.Page("app_pages/evaluation.py", title="Evaluation")
+page = st.navigation([chat_page, evaluation_page])
+page.run()
+```
+
+Do not use `app/ui/streamlit_app.py` in `st.page_link` from this entry point.
+The router already renders navigation for its registered pages.
+
+### Evaluation page says no report was found
+
+Index the evaluation document and generate the combined report:
 
 ```bash
 python -m app.main docs/ai-ml-dl.md
+python -m evaluation.run_evaluation
 ```
+
+Confirm that `evaluation/results.json` exists, then reload the Evaluation page.
+
+### Latest chat does not appear on the Evaluation page
+
+Live chat activity and the benchmark report are separate. Ask a new question on
+the **Chat** page, then switch to **Evaluation** in the same browser tab. You do
+not need to select **Run evaluation** for live activity.
+
+Only chats created after telemetry was added contain response time and source
+data. Activity is stored in Streamlit session state, so it is cleared when the
+browser session ends or the Streamlit server restarts. It is also isolated per
+browser tab. Use persistent storage instead of session state if activity must be
+shared across users or survive restarts.
+
+The benchmark table still shows only cases from
+`evaluation/test_questions.json`. Add a reviewed expected source and expected
+answer terms there, then select **Run evaluation**, to include a question in the
+accuracy and retrieval-quality scores.
 
 ### Empty or poor answers
 

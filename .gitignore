@@ -54,3 +54,6 @@ evaluation/evaluation_results.csv
 # Operating-system files
 .DS_Store
 Thumbs.db
+
+# Evaluation file to ignore
+evaluation/results.json
