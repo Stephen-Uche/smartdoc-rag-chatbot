@@ -1,0 +1,12 @@
+[
+  {
+    "question": "What is deep learning?",
+    "expected_source": "ai-ml-dl.md",
+    "expected_answer_terms": ["machine learning", "neural networks"]
+  },
+  {
+    "question": "How is precision defined?",
+    "expected_source": "ai-ml-dl.md",
+    "expected_answer_terms": ["true positive", "false positive"]
+  }
+]
