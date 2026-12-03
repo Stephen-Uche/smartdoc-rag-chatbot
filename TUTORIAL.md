@@ -912,6 +912,10 @@ if question:
 
 Run the application from the repository root:
 
+```bash
+export OPENAI_API_KEY=""
+```
+
 Confirm you are in the repository root:
 
 ```bash
@@ -1151,3 +1155,207 @@ python -m pytest -q
 These are unit tests. A separate, optional integration test can use a temporary Chroma collection and a real API key to verify the complete path.
 
 ---
+
+## 17. Evaluate retrieval quality
+
+RAG evaluation should separate two questions:
+
+1. Did retrieval find the correct evidence?
+2. Given that evidence, did generation produce a correct, grounded answer?
+
+Create `evaluation/test_questions.json`:
+
+```json
+[
+  {
+    "question": "What is deep learning?",
+    "expected_source": "ai-ml-dl.md",
+    "expected_answer_terms": ["machine learning", "neural networks"]
+  },
+  {
+    "question": "How is precision defined?",
+    "expected_source": "ai-ml-dl.md",
+    "expected_answer_terms": ["true positive", "false positive"]
+  }
+]
+```
+
+Create `evaluation/evaluate_retrieval.py`:
+
+```python
+import json
+from pathlib import Path
+
+from app.retrieval.retriever import retrieve_documents
+
+
+def main() -> None:
+    cases = json.loads(Path("evaluation/test_questions.json").read_text())
+    hits = 0
+
+    for case in cases:
+        documents = retrieve_documents(case["question"])
+        sources = {document.metadata.get("source") for document in documents}
+        passed = case["expected_source"] in sources
+        hits += int(passed)
+        print(f"{'PASS' if passed else 'FAIL'}: {case['question']} -> {sources}")
+
+    score = hits / len(cases) if cases else 0
+    print(f"Retrieval hit rate: {score:.1%} ({hits}/{len(cases)})")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Create `evaluation/evaluate_answers.py`:
+
+```python
+import json
+from pathlib import Path
+
+from app.generation.rag_pipeline import answer_question
+
+
+def main() -> None:
+    cases = json.loads(Path("evaluation/test_questions.json").read_text())
+    passed_count = 0
+
+    for case in cases:
+        result = answer_question(case["question"])
+        answer = result["answer"].lower()
+        passed = all(term.lower() in answer for term in case["expected_answer_terms"])
+        passed_count += int(passed)
+        print(f"{'PASS' if passed else 'FAIL'}: {case['question']}")
+        print(f"  {result['answer']}")
+
+    score = passed_count / len(cases) if cases else 0
+    print(f"Answer term score: {score:.1%} ({passed_count}/{len(cases)})")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+First index the evaluation document, then run the scripts from the activated virtual environment project root:
+
+```bash
+export OPENAI_API_KEY="Insert original OPEN_API_KEY"
+```
+
+```bash
+python -m app.main docs/ai-ml-dl.md
+python -m evaluation.evaluate_retrieval
+python -m evaluation.evaluate_answers
+```
+
+Keyword checks are transparent but limited. A serious evaluation set should include manually reviewed questions, expected evidence, answer correctness, faithfulness, refusal behavior, latency, and cost.
+
+---
+
+## 18. Verify the complete project
+
+From a clean terminal in the repository root:
+
+Activate the environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Insert OPENAI_API_KEY:
+
+```bash
+export OPENAI_API_KEY="your-real-key"
+```
+
+Run the tests:
+
+```bash
+python -m pytest -q
+```
+
+Index the evaluation document before running evaluations:
+
+```bash
+python -m app.main docs/ai-ml-dl.md
+```
+
+Run the evaluations:
+
+```bash
+python -m evaluation.evaluate_retrieval
+python -m evaluation.evaluate_answers
+```
+
+Finally, launch the steamlit interface:
+
+```bash
+streamlit run app/ui/streamlit_app.py
+```
+
+Use this manual checklist:
+
+- The tests pass without contacting OpenAI.
+- Indexing creates the `.chroma/` directory.
+- A question covered by the document receives a relevant answer.
+- The answer includes source labels.
+- The source expander shows the retrieved text.
+- A question not covered by the document produces an honest fallback instead of an invented answer.
+
+---
+
+## 19. Common problems
+
+### `OPENAI_API_KEY is missing`
+
+Run in the repository root with your real key:
+
+```bash
+export OPENAI_API_KEY="your-real-key"
+```
+
+Restart Streamlit.
+
+### `ModuleNotFoundError: No module named 'app'`
+
+Run commands from the repository root and prefer module syntax:
+
+```bash
+python -m app.main docs/ai-ml-dl.md
+```
+
+### Empty or poor answers
+
+- Confirm that documents were indexed.
+- Open **Retrieved sources** and inspect what retrieval returned.
+- Increase `RETRIEVAL_K` cautiously.
+- Try smaller chunks for fact lookup or larger chunks for ideas needing more context.
+- Check whether scanned PDFs contain extractable text; image-only PDFs require OCR, which this version does not implement.
+
+### Duplicate or outdated results
+
+The tutorial app only adds records. During development, delete `.chroma/` and re-index. In production, assign stable IDs and implement document replacement and deletion.
+
+### Model name or access errors
+
+Set `OPENAI_CHAT_MODEL` and `OPENAI_EMBEDDING_MODEL` to models available to your account. Model availability can change over time.
+
+---
+
+## 20. Next improvements
+
+Once the basic version works, next improvements:
+
+1. Add stable chunk IDs and document deletion to prevent duplicates.
+2. Store file hashes and skip unchanged documents.
+3. Add OCR for scanned PDFs.
+4. Add metadata filters, reranking, or hybrid keyword/vector search.
+5. Add conversational question rewriting without treating chat history as evidence.
+6. Add authentication and per-user or per-organization collections.
+7. Redact sensitive data and define retention rules.
+8. Add tracing, token/cost monitoring, and a reviewed evaluation dataset.
+9. Pin dependency versions and add continuous integration.
+10. Replace the local vector store when multi-user scale requires a managed service.
+
+This is a complete, testable RAG application: documents are loaded and chunked, embeddings are persisted in Chroma, relevant evidence is retrieved for each question, and a grounded response with visible sources is produced through Streamlit.
