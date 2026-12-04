@@ -1,3 +1,5 @@
 **Streamlit Interface** 
 
-![Streamlit Interface](docs/streamlit_interface_screenshot.png)
+![Streamlit Interface](docs/Chat_Ui.png)
+
+![Streamlit Interface](docs/Evaluation_Ui.png)
