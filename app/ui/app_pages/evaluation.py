@@ -1,27 +1,24 @@
-import json
 from datetime import datetime
-from pathlib import Path
 
-import pandas as pd
 import streamlit as st
-
-from evaluation.run_evaluation import write_evaluation_report
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-RESULTS_PATH = PROJECT_ROOT / "evaluation" / "results.json"
-
-
-@st.cache_data
-def load_results(modified_at: float) -> dict:
-    # modified_at makes the cache refresh when the file changes.
-    del modified_at
-    return json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
 
 
 def format_timestamp(value: str) -> str:
     timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
     return timestamp.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def calculate_linear_metrics(activity: dict) -> dict[str, float]:
+    reliability = 100.0 if activity["succeeded"] else 0.0
+    retrieval = min(activity["source_count"] / 4, 1.0) * 100
+    latency = max(0.0, 100.0 - activity["response_seconds"] * 10)
+    overall = (reliability + retrieval + latency) / 3
+    return {
+        "overall": overall,
+        "reliability": reliability,
+        "retrieval": retrieval,
+        "latency": latency,
+    }
 
 
 def render_chat_activity() -> None:
@@ -30,8 +27,7 @@ def render_chat_activity() -> None:
     with st.container(border=True):
         st.subheader("Latest chat activity")
         st.caption(
-            "Live session telemetry is separate from the labeled benchmark "
-            "below. Accuracy is not calculated without an expected answer."
+            "Metrics for the most recent question in this browser session."
         )
 
         if not activity:
@@ -42,21 +38,55 @@ def render_chat_activity() -> None:
             return
 
         latest = activity[-1]
+        metrics = calculate_linear_metrics(latest)
         with st.container(horizontal=True):
             st.metric(
-                "Latest response time",
-                f"{latest['response_seconds']:.2f} s",
+                "Overall score",
+                f"{metrics['overall']:.0f}/100",
                 border=True,
             )
             st.metric(
-                "Retrieved passages",
-                str(latest["source_count"]),
+                "Reliability",
+                f"{metrics['reliability']:.0f}/100",
                 border=True,
             )
             st.metric(
-                "Response status",
-                "Succeeded" if latest["succeeded"] else "Failed",
+                "Retrieval",
+                f"{metrics['retrieval']:.0f}/100",
                 border=True,
+            )
+            st.metric(
+                "Latency",
+                f"{metrics['latency']:.0f}/100",
+                border=True,
+            )
+
+        st.caption(
+            "Linear scoring: reliability is 100 for a successful response; "
+            "retrieval gains 25 points per passage up to four; latency starts "
+            "at 100 and loses 10 points per second. The overall score is the "
+            "mean of the three. This measures operation, not answer accuracy."
+        )
+
+        with st.container(border=True):
+            st.subheader("Metrics")
+            metric_data = [
+                {"Metric": "Overall", "Score": metrics["overall"]},
+                {
+                    "Metric": "Reliability",
+                    "Score": metrics["reliability"],
+                },
+                {"Metric": "Retrieval", "Score": metrics["retrieval"]},
+                {"Metric": "Latency", "Score": metrics["latency"]},
+            ]
+            st.bar_chart(
+                metric_data,
+                x="Metric",
+                y="Score",
+                color="#0068C9",
+                x_label="Metric",
+                y_label="Score (0–100)",
+                alt="Blue bar chart of the latest chat activity scores",
             )
 
         st.markdown(f"**Latest question:** {latest['question']}")
@@ -64,7 +94,9 @@ def render_chat_activity() -> None:
         source_text = ", ".join(latest["sources"]) or "No sources retrieved"
         st.caption(
             f"Answered {format_timestamp(latest['asked_at'])} · "
-            f"Sources: {source_text}"
+            f"Sources: {source_text} · "
+            f"Response time: {latest['response_seconds']:.2f} s · "
+            f"Retrieved passages: {latest['source_count']}"
         )
 
         activity_rows = [
@@ -92,192 +124,7 @@ def render_chat_activity() -> None:
 
 st.title("Evaluation dashboard")
 st.caption(
-    "Answer quality, retrieval performance, latency, and test health."
+    "Live response status, retrieval activity, and latency."
 )
-
-st.caption(
-    "Running an evaluation calls OpenAI for every test question and may incur "
-    "API charges."
-)
-
-with st.container(horizontal=True):
-    run_requested = st.button(
-        "Run evaluation",
-        key="run_evaluation",
-        type="primary",
-        icon=":material/play_arrow:",
-        help="Regenerate the report using the current evaluation questions.",
-    )
-    refresh_requested = st.button(
-        "Refresh report",
-        key="refresh_evaluation_report",
-        icon=":material/refresh:",
-        help="Reload a report generated outside this Streamlit session.",
-    )
-
-if run_requested:
-    status = st.status("Running evaluation…", expanded=True)
-    try:
-        with status:
-            st.write(
-                "Evaluating retrieval, generated answers, response time, "
-                "and automated tests…"
-            )
-            write_evaluation_report()
-            st.write("Saved the updated evaluation report.")
-            load_results.clear()
-        status.update(
-            label="Evaluation complete",
-            state="complete",
-            expanded=False,
-        )
-        st.success("The evaluation dashboard has been updated.")
-    except Exception as error:
-        status.update(
-            label="Evaluation failed",
-            state="error",
-            expanded=True,
-        )
-        st.error(f"Evaluation failed: {error}")
-
-if refresh_requested:
-    load_results.clear()
-    st.success("The saved evaluation report has been reloaded.")
 
 render_chat_activity()
-
-st.subheader("Labeled benchmark")
-st.caption(
-    "These metrics use the expected sources and answer terms defined in "
-    "evaluation/test_questions.json."
-)
-
-if not RESULTS_PATH.exists():
-    st.info(
-        "Run `python -m evaluation.run_evaluation` to generate the report.",
-        title="No evaluation report found",
-    )
-    st.stop()
-
-report = load_results(RESULTS_PATH.stat().st_mtime)
-summary = report["summary"]
-code_quality = report["code_quality"]
-
-st.caption(
-    f"Last evaluated: {format_timestamp(report['generated_at'])} · "
-    f"{summary['questions_evaluated']} questions"
-)
-
-with st.container(horizontal=True):
-    st.metric(
-        "Answer accuracy",
-        f"{summary['answer_accuracy']:.1%}",
-        border=True,
-    )
-    st.metric(
-        "Retrieval quality",
-        f"{summary['retrieval_hit_rate']:.1%}",
-        border=True,
-    )
-    st.metric(
-        "Average response time",
-        f"{summary['average_response_seconds']:.2f} s",
-        border=True,
-    )
-    st.metric(
-        "Code quality",
-        f"{code_quality['pass_rate']:.1%}",
-        border=True,
-    )
-
-with st.container(border=True):
-    st.subheader("Response time")
-
-    response_data = pd.DataFrame(
-        {
-            "Question": [
-                item["question"] for item in report["details"]
-            ],
-            "Response time": [
-                item["response_seconds"] for item in report["details"]
-            ],
-        }
-    )
-
-    st.bar_chart(
-        response_data,
-        x="Question",
-        y="Response time",
-        x_label="Question",
-        y_label="Seconds",
-        alt="Response time for each evaluation question",
-    )
-
-    st.caption(
-        f"Mean: {summary['average_response_seconds']:.2f} seconds · "
-        f"P95: {summary['p95_response_seconds']:.2f} seconds"
-    )
-
-with st.container(border=True):
-    st.subheader("Evaluation details")
-
-    detail_rows = []
-
-    for item in report["details"]:
-        detail_rows.append(
-            {
-                "Question": item["question"],
-                "Answer result": (
-                    "Pass" if item["answer_passed"] else "Fail"
-                ),
-                "Retrieval result": (
-                    "Pass" if item["retrieval_passed"] else "Fail"
-                ),
-                "Expected source": item["expected_source"],
-                "Retrieved sources": ", ".join(
-                    item["retrieved_sources"]
-                ),
-                "Response time": item["response_seconds"],
-            }
-        )
-
-    st.dataframe(
-        detail_rows,
-        hide_index=True,
-        alt="Results for each evaluated question",
-        column_config={
-            "Response time": st.column_config.NumberColumn(
-                "Response time (s)",
-                format="%.2f",
-            ),
-        },
-    )
-
-with st.container(border=True):
-    st.subheader("Automated tests")
-
-    st.table(
-        {
-            "Passing tests": str(code_quality["passed"]),
-            "Failed tests": str(code_quality["failed"]),
-            "Errors": str(code_quality["errors"]),
-            "Test pass rate": f"{code_quality['pass_rate']:.1%}",
-        },
-        border="horizontal",
-        width="content",
-    )
-
-with st.container(border=True):
-    st.subheader("Generated answers")
-
-    for index, item in enumerate(report["details"], start=1):
-        status = "Pass" if item["answer_passed"] else "Fail"
-
-        with st.expander(
-            f"{index}. {item['question']} — {status}"
-        ):
-            st.markdown(item["answer"])
-            st.caption(
-                "Expected terms: "
-                + ", ".join(item["expected_terms"])
-            )

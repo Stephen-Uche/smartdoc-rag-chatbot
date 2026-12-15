@@ -5,7 +5,7 @@ langchain-openai
 langchain-chroma
 langchain-text-splitters
 chromadb
-streamlit
+streamlit[pdf]
 pypdf
 python-docx
 python-dotenv

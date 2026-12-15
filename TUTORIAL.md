@@ -137,7 +137,7 @@ langchain-openai
 langchain-chroma
 langchain-text-splitters
 chromadb
-streamlit
+streamlit[pdf]
 pypdf
 python-docx
 python-dotenv
@@ -170,6 +170,7 @@ OPENAI_CHAT_MODEL=gpt-4o-mini
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 CHROMA_PERSIST_DIRECTORY=.chroma
 CHROMA_COLLECTION_NAME=smartdoc
+CHROMA_CHAT_COLLECTION_NAME=smartdoc_chat
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
 RETRIEVAL_K=4
@@ -232,6 +233,10 @@ class Settings:
     persist_directory: str = os.getenv("CHROMA_PERSIST_DIRECTORY", ".chroma")
     # Name the Chroma collection that holds this application's document vectors.
     collection_name: str = os.getenv("CHROMA_COLLECTION_NAME", "smartdoc")
+    # Keep interactive chat uploads separate from CLI evaluation fixtures.
+    chat_collection_name: str = os.getenv(
+        "CHROMA_CHAT_COLLECTION_NAME", "smartdoc_chat"
+    )
     # Set the number of characters per document chunk and convert it to an integer.
     chunk_size: int = int(os.getenv("CHUNK_SIZE", "1000"))
     # Set how many characters adjacent chunks share to preserve context.
@@ -245,8 +250,9 @@ class Settings:
         if not self.openai_api_key:
             # Stop startup and tell the user how to supply the missing key.
             raise ValueError(
-                # This message points to the repository's environment template.
-                "OPENAI_API_KEY is missing. Copy .env.example to .env and add your key."
+                # This message names both the environment template and shell export.
+                "OPENAI_API_KEY is missing. Copy .env.example to .env and run "
+                "'export OPENAI_API_KEY=\"your_openai_api_key\"' to add your key."
             )
         # Overlap must be smaller than a chunk so each new chunk adds new text.
         if self.chunk_overlap >= self.chunk_size:
@@ -450,12 +456,12 @@ from app.config import settings
 from app.ingestion.embedding_service import create_embedding_service
 
 
-# Opens or creates the application's configured Chroma vector store.
-def get_vector_store() -> Chroma:
+# Opens or creates either the requested or default Chroma vector store.
+def get_vector_store(collection_name: str | None = None) -> Chroma:
     # Constructs and returns a Chroma instance connected to persistent storage.
     return Chroma(
         # Selects the named collection used to organize this application's vectors.
-        collection_name=settings.collection_name,
+        collection_name=collection_name or settings.collection_name,
         # Supplies the service that converts stored text and queries into vectors.
         embedding_function=create_embedding_service(),
         # Specifies where Chroma saves and reloads its database files.
@@ -465,20 +471,22 @@ def get_vector_store() -> Chroma:
 
 
 # Embeds document chunks, adds them to Chroma, and returns the vector store.
-def add_documents(documents: list[Document]) -> Chroma:
+def add_documents(
+    documents: list[Document], *, collection_name: str | None = None
+) -> Chroma:
     # Prevents an unnecessary vector-store operation when no chunks were supplied.
     if not documents:
         # Reports the empty input with an actionable error.
         raise ValueError("No document chunks were supplied.")
     # Gets the configured persistent Chroma collection.
-    vector_store = get_vector_store()
+    vector_store = get_vector_store(collection_name)
     # Embeds each document and writes its vector, text, and metadata to Chroma.
     vector_store.add_documents(documents)
     # Returns the updated store so callers can continue using it.
     return vector_store
 ```
 
-Because a persistence directory is provided, Chroma saves the index to `.chroma/`. With current `langchain-chroma`, writes are persisted automatically; no explicit `persist()` call is required.
+Because a persistence directory is provided, Chroma saves the index to `.chroma/`. With current `langchain-chroma`, writes are persisted automatically; no explicit `persist()` call is required. The optional collection name lets CLI evaluation keep using `smartdoc` while the Streamlit chat uses `smartdoc_chat`.
 
 For a larger system, use deterministic document IDs and an update/delete strategy to prevent duplicate chunks when the same file is ingested more than once.
 
@@ -499,7 +507,13 @@ from app.retrieval.vector_store import get_vector_store
 
 
 # Finds the document chunks that are most semantically relevant to a question.
-def retrieve_documents(question: str, k: int | None = None) -> list[Document]:
+def retrieve_documents(
+    question: str,
+    k: int | None = None,
+    *,
+    collection_name: str | None = None,
+    document_ids: list[str] | None = None,
+) -> list[Document]:
     # Removes leading and trailing whitespace from the user's question.
     clean_question = question.strip()
     # Checks whether any meaningful question text remains.
@@ -514,11 +528,23 @@ def retrieve_documents(question: str, k: int | None = None) -> list[Document]:
         # Reports invalid zero or negative result limits.
         raise ValueError("k must be at least 1.")
 
-    # Embeds the question and returns the nearest chunks from Chroma.
-    return get_vector_store().similarity_search(clean_question, k=result_count)
+    # An explicitly empty scope means this session has no searchable documents.
+    if document_ids is not None and not document_ids:
+        return []
+
+    # Restricts chat retrieval to documents indexed by the current session.
+    metadata_filter = (
+        {"document_id": {"$in": document_ids}} if document_ids else None
+    )
+    # Embeds the question and returns matching chunks from the requested collection.
+    return get_vector_store(collection_name).similarity_search(
+        clean_question,
+        k=result_count,
+        filter=metadata_filter,
+    )
 ```
 
-The retriever embeds the question and asks Chroma for the `k` nearest chunks.
+The retriever embeds the question and asks Chroma for the `k` nearest chunks. When `document_ids` is supplied, Chroma searches only those documents; this prevents an earlier evaluation fixture such as `ai-ml-dl.md` from appearing in an unrelated chat session.
 
 ---
 
@@ -768,6 +794,8 @@ registered pages relative to that entry point. First create
 ```python
 # Measures end-to-end response latency for live chat telemetry.
 import time
+# Creates a stable content-based identifier for each uploaded file.
+from hashlib import sha256
 # Creates portable UTC timestamps for activity shared across pages.
 from datetime import datetime, timezone
 # Imports Path for building filesystem paths to temporary uploaded files.
@@ -786,14 +814,29 @@ from app.generation.rag_pipeline import answer_question
 from app.ingestion.document_loader import load_documents
 # Imports the processor that divides documents into retrieval-sized chunks.
 from app.ingestion.text_processor import split_documents
+# Imports retrieval so the page can select a collection and document scope.
+from app.retrieval.retriever import retrieve_documents
 # Imports the function that embeds chunks and stores them in Chroma.
 from app.retrieval.vector_store import add_documents
 
 
 # Displays the main heading at the top of the application.
-st.title("SmartDoc RAG chatbot")
+st.title("📚 SmartDoc RAG chatbot 📚")
 # Displays a short explanation of the application's workflow.
 st.caption("Upload documents, index them, and ask grounded questions.")
+
+# Keeps indexed file metadata and preview bytes across Streamlit reruns.
+st.session_state.setdefault("indexed_documents", {})
+
+
+# Searches only documents indexed in this browser session.
+def retrieve_session_documents(question: str, k: int | None):
+    return retrieve_documents(
+        question,
+        k,
+        collection_name=settings.chat_collection_name,
+        document_ids=list(st.session_state.indexed_documents),
+    )
 
 
 # Places document-upload and indexing controls in the page sidebar.
@@ -808,6 +851,8 @@ with st.sidebar:
         type=["pdf", "docx", "txt", "md"],
         # Allows the user to upload several files in one operation.
         accept_multiple_files=True,
+        # Gives the uploader stable widget state across reruns.
+        key="document_uploads",
         # Finishes the file-uploader configuration.
     )
 
@@ -823,17 +868,34 @@ with st.sidebar:
                 with TemporaryDirectory() as temporary_directory:
                     # Collects filesystem paths for all saved uploads.
                     paths = []
+                    # Maps source filenames to their IDs, bytes, and display metadata.
+                    pending_documents = {}
                     # Processes each file received from the upload widget.
                     for uploaded_file in uploaded_files:
+                        # Reads the upload once for hashing, saving, and PDF preview.
+                        file_bytes = uploaded_file.getvalue()
+                        # Uses the content hash as a stable document identifier.
+                        document_id = sha256(file_bytes).hexdigest()
                         # Builds a temporary path using the uploaded filename.
                         path = Path(temporary_directory) / uploaded_file.name
                         # Copies the uploaded bytes to the temporary file.
-                        path.write_bytes(uploaded_file.getbuffer())
+                        path.write_bytes(file_bytes)
                         # Records the path so the document loader can open it.
                         paths.append(path)
+                        # Retains enough information to scope retrieval and show previews.
+                        pending_documents[path.name] = {
+                            "document_id": document_id,
+                            "name": uploaded_file.name,
+                            "type": uploaded_file.type,
+                            "bytes": file_bytes,
+                        }
 
                     # Loads every temporary file into LangChain documents.
                     documents = load_documents(paths)
+                    # Adds the content ID to every page before splitting into chunks.
+                    for document in documents:
+                        upload = pending_documents[document.metadata["source"]]
+                        document.metadata["document_id"] = upload["document_id"]
                     # Divides the loaded documents into overlapping chunks.
                     chunks = split_documents(
                         # Supplies the documents that need to be divided.
@@ -844,14 +906,42 @@ with st.sidebar:
                         chunk_overlap=settings.chunk_overlap,
                         # Finishes the chunking arguments.
                     )
-                    # Embeds the chunks and saves them in the vector store.
-                    add_documents(chunks)
-            # Confirms successful indexing and reports the number of stored chunks.
-            st.success(f"Indexed {len(chunks)} chunks.")
+                    # Embeds the chunks into the chat-only collection.
+                    add_documents(
+                        chunks,
+                        collection_name=settings.chat_collection_name,
+                    )
+                    # Activates successfully indexed documents for this session.
+                    for upload in pending_documents.values():
+                        st.session_state.indexed_documents[
+                            upload["document_id"]
+                        ] = upload
+            # Confirms successful indexing and reports both document and chunk counts.
+            st.success(
+                f"Indexed {len(chunks)} chunks from "
+                f"{len(pending_documents)} document(s)."
+            )
         # Catches configuration, file-processing, embedding, and storage failures.
         except Exception as error:
             # Displays the indexing error without crashing the Streamlit page.
             st.error(f"Indexing failed: {error}")
+
+    # Shows the files that are active in the current retrieval scope.
+    if st.session_state.indexed_documents:
+        st.subheader("Indexed in this session")
+        for document_id, document in st.session_state.indexed_documents.items():
+            with st.expander(document["name"]):
+                if document["name"].lower().endswith(".pdf"):
+                    # Uses Streamlit's native viewer instead of an HTML iframe.
+                    st.pdf(
+                        document["bytes"],
+                        key=f"pdf_{document_id}",
+                        alt=f"Preview of {document['name']}",
+                    )
+                else:
+                    st.caption("Preview is currently available for PDF files.")
+    else:
+        st.info("No documents have been indexed in this session.")
 
 
 # Initializes chat history the first time this browser session runs the app.
@@ -886,7 +976,10 @@ if question:
             # Shows progress while the RAG pipeline searches and generates an answer.
             with st.spinner("Searching documents..."):
                 # Retrieves evidence and asks the language model for a grounded answer.
-                result = answer_question(question)
+                result = answer_question(
+                    question,
+                    retriever=retrieve_session_documents,
+                )
             # Displays the answer returned by the RAG pipeline.
             st.markdown(result["answer"])
 
@@ -1034,9 +1127,21 @@ PYTHONPATH=. python -m streamlit run app/ui/streamlit_app.py
 
 Streamlit normally opens `http://localhost:8501`. Select **Chat**, upload a
 document, choose **Index documents**, and ask a question whose answer is present
-in the document. The **Evaluation** page is completed in Section 17.
+in the document. Indexed files appear under **Indexed in this session**; expand
+a PDF filename to inspect it in the native viewer. The **Evaluation** page is
+completed in Section 17.
 
-> Re-indexing the same file adds duplicate chunks in this tutorial implementation. To start clean during development, stop the app and remove the `.chroma/` directory.
+The chat page writes to `smartdoc_chat`, while CLI ingestion and evaluation use
+`smartdoc`. Chat queries also include a Chroma metadata filter containing only
+the document IDs held in the current Streamlit session. This two-level boundary
+prevents the tutorial fixture `ai-ml-dl.md` and uploads from other sessions from
+being returned in the current chat. The file bytes are retained only in session
+state for preview and disappear when the session ends; vector chunks remain in
+Chroma but are not searchable without an active document ID.
+
+> Re-indexing still adds chunk records in this tutorial implementation. Content
+> hashes provide stable document-level filtering, but production replacement
+> requires deterministic chunk IDs plus an upsert/delete workflow.
 
 ---
 
@@ -1131,6 +1236,8 @@ Create `tests/test_retriever.py`:
 # Imports pytest for asserting that invalid input raises an exception.
 import pytest
 
+# Imports the module so its vector-store factory can be replaced in a unit test.
+from app.retrieval import retriever
 # Imports the retrieval function being validated.
 from app.retrieval.retriever import retrieve_documents
 
@@ -1141,6 +1248,70 @@ def test_empty_question_is_rejected():
     with pytest.raises(ValueError, match="Question cannot be empty"):
         # Passes whitespace so stripping the question produces an empty string.
         retrieve_documents("   ")
+
+
+# Confirms that an explicitly empty session cannot search the persisted store.
+def test_empty_document_scope_returns_no_results():
+    assert retrieve_documents("question", document_ids=[]) == []
+
+
+# Confirms that collection and document scope reach Chroma unchanged.
+def test_retrieval_is_scoped_to_collection_and_documents(monkeypatch):
+    calls = {}
+
+    class FakeVectorStore:
+        def similarity_search(self, question, *, k, filter):
+            calls.update(question=question, k=k, filter=filter)
+            return []
+
+    def fake_get_vector_store(collection_name=None):
+        calls["collection_name"] = collection_name
+        return FakeVectorStore()
+
+    monkeypatch.setattr(retriever, "get_vector_store", fake_get_vector_store)
+
+    result = retrieve_documents(
+        " scoped question ",
+        k=2,
+        collection_name="chat",
+        document_ids=["document-1"],
+    )
+
+    assert result == []
+    assert calls == {
+        "collection_name": "chat",
+        "question": "scoped question",
+        "k": 2,
+        "filter": {"document_id": {"$in": ["document-1"]}},
+    }
+```
+
+Create `tests/test_vector_store.py` to verify that chat documents are written to
+the requested collection:
+
+```python
+from langchain_core.documents import Document
+
+from app.retrieval import vector_store
+
+
+def test_add_documents_uses_requested_collection(monkeypatch):
+    calls = {}
+
+    class FakeVectorStore:
+        def add_documents(self, documents):
+            calls["documents"] = documents
+
+    def fake_get_vector_store(collection_name=None):
+        calls["collection_name"] = collection_name
+        return FakeVectorStore()
+
+    monkeypatch.setattr(vector_store, "get_vector_store", fake_get_vector_store)
+    documents = [Document(page_content="content")]
+
+    vector_store.add_documents(documents, collection_name="chat")
+
+    assert calls == {"collection_name": "chat", "documents": documents}
 ```
 
 Create `tests/test_rag_pipeline.py`:
@@ -1496,35 +1667,34 @@ This creates `evaluation/results.json`. It is generated output, so add it to
 evaluation/results.json
 ```
 
-### Display the report in Streamlit
+### Display live operational metrics in Streamlit
 
-Create `app/ui/app_pages/evaluation.py`. Resolve the report from the project
-root so the page does not depend on the terminal's current directory:
+The saved CLI benchmark remains useful for repeatable offline checks, but the
+Streamlit Evaluation page now focuses only on the latest activity from the
+current browser session. Create `app/ui/app_pages/evaluation.py`:
 
 ```python
-import json
 from datetime import datetime
-from pathlib import Path
 
-import pandas as pd
 import streamlit as st
-
-from evaluation.run_evaluation import write_evaluation_report
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
-RESULTS_PATH = PROJECT_ROOT / "evaluation" / "results.json"
-
-
-@st.cache_data
-def load_results(modified_at: float) -> dict:
-    del modified_at
-    return json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
 
 
 def format_timestamp(value: str) -> str:
     timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
     return timestamp.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def calculate_linear_metrics(activity: dict) -> dict[str, float]:
+    reliability = 100.0 if activity["succeeded"] else 0.0
+    retrieval = min(activity["source_count"] / 4, 1.0) * 100
+    latency = max(0.0, 100.0 - activity["response_seconds"] * 10)
+    overall = (reliability + retrieval + latency) / 3
+    return {
+        "overall": overall,
+        "reliability": reliability,
+        "retrieval": retrieval,
+        "latency": latency,
+    }
 
 
 def render_chat_activity() -> None:
@@ -1533,8 +1703,7 @@ def render_chat_activity() -> None:
     with st.container(border=True):
         st.subheader("Latest chat activity")
         st.caption(
-            "Live session telemetry is separate from the labeled benchmark "
-            "below. Accuracy is not calculated without an expected answer."
+            "Metrics for the most recent question in this browser session."
         )
 
         if not activity:
@@ -1545,21 +1714,55 @@ def render_chat_activity() -> None:
             return
 
         latest = activity[-1]
+        metrics = calculate_linear_metrics(latest)
         with st.container(horizontal=True):
             st.metric(
-                "Latest response time",
-                f"{latest['response_seconds']:.2f} s",
+                "Overall score",
+                f"{metrics['overall']:.0f}/100",
                 border=True,
             )
             st.metric(
-                "Retrieved passages",
-                str(latest["source_count"]),
+                "Reliability",
+                f"{metrics['reliability']:.0f}/100",
                 border=True,
             )
             st.metric(
-                "Response status",
-                "Succeeded" if latest["succeeded"] else "Failed",
+                "Retrieval",
+                f"{metrics['retrieval']:.0f}/100",
                 border=True,
+            )
+            st.metric(
+                "Latency",
+                f"{metrics['latency']:.0f}/100",
+                border=True,
+            )
+
+        st.caption(
+            "Linear scoring: reliability is 100 for a successful response; "
+            "retrieval gains 25 points per passage up to four; latency starts "
+            "at 100 and loses 10 points per second. The overall score is the "
+            "mean of the three. This measures operation, not answer accuracy."
+        )
+
+        with st.container(border=True):
+            st.subheader("Metrics")
+            metric_data = [
+                {"Metric": "Overall", "Score": metrics["overall"]},
+                {
+                    "Metric": "Reliability",
+                    "Score": metrics["reliability"],
+                },
+                {"Metric": "Retrieval", "Score": metrics["retrieval"]},
+                {"Metric": "Latency", "Score": metrics["latency"]},
+            ]
+            st.bar_chart(
+                metric_data,
+                x="Metric",
+                y="Score",
+                color="#0068C9",
+                x_label="Metric",
+                y_label="Score (0–100)",
+                alt="Blue bar chart of the latest chat activity scores",
             )
 
         st.markdown(f"**Latest question:** {latest['question']}")
@@ -1567,7 +1770,9 @@ def render_chat_activity() -> None:
         source_text = ", ".join(latest["sources"]) or "No sources retrieved"
         st.caption(
             f"Answered {format_timestamp(latest['asked_at'])} · "
-            f"Sources: {source_text}"
+            f"Sources: {source_text} · "
+            f"Response time: {latest['response_seconds']:.2f} s · "
+            f"Retrieved passages: {latest['source_count']}"
         )
 
         activity_rows = [
@@ -1586,175 +1791,36 @@ def render_chat_activity() -> None:
             alt="Recent chat activity for this browser session",
             column_config={
                 "Response time": st.column_config.NumberColumn(
-                    "Response time (s)", format="%.2f"
+                    "Response time (s)",
+                    format="%.2f",
                 )
             },
         )
 
 
 st.title("Evaluation dashboard")
-st.caption("Answer quality, retrieval performance, latency, and test health.")
 st.caption(
-    "Running an evaluation calls OpenAI for every test question and may incur "
-    "API charges."
+    "Live response status, retrieval activity, and latency."
 )
-
-with st.container(horizontal=True):
-    run_requested = st.button(
-        "Run evaluation",
-        key="run_evaluation",
-        type="primary",
-        icon=":material/play_arrow:",
-    )
-    refresh_requested = st.button(
-        "Refresh report",
-        key="refresh_evaluation_report",
-        icon=":material/refresh:",
-    )
-
-if run_requested:
-    status = st.status("Running evaluation…", expanded=True)
-    try:
-        with status:
-            write_evaluation_report()
-            load_results.clear()
-        status.update(
-            label="Evaluation complete",
-            state="complete",
-            expanded=False,
-        )
-        st.success("The evaluation dashboard has been updated.")
-    except Exception as error:
-        status.update(label="Evaluation failed", state="error")
-        st.error(f"Evaluation failed: {error}")
-
-if refresh_requested:
-    load_results.clear()
-    st.success("The saved evaluation report has been reloaded.")
 
 render_chat_activity()
-
-st.subheader("Labeled benchmark")
-st.caption(
-    "These metrics use the expected sources and answer terms defined in "
-    "evaluation/test_questions.json."
-)
-
-if not RESULTS_PATH.exists():
-    st.info(
-        "Run `python -m evaluation.run_evaluation` to generate the report.",
-        title="No evaluation report found",
-    )
-    st.stop()
-
-report = load_results(RESULTS_PATH.stat().st_mtime)
-summary = report["summary"]
-tests = report["code_quality"]
-evaluated_at = datetime.fromisoformat(
-    report["generated_at"].replace("Z", "+00:00")
-).astimezone()
-
-st.caption(
-    f"Last evaluated: {evaluated_at:%Y-%m-%d %H:%M:%S %Z} · "
-    f"{summary['questions_evaluated']} questions"
-)
-
-with st.container(horizontal=True):
-    st.metric("Answer accuracy", f"{summary['answer_accuracy']:.1%}", border=True)
-    st.metric(
-        "Retrieval quality",
-        f"{summary['retrieval_hit_rate']:.1%}",
-        border=True,
-    )
-    st.metric(
-        "Average response time",
-        f"{summary['average_response_seconds']:.2f} s",
-        border=True,
-    )
-    st.metric("Code quality", f"{tests['pass_rate']:.1%}", border=True)
-
-response_data = pd.DataFrame(
-    {
-        "Question": [item["question"] for item in report["details"]],
-        "Response time": [
-            item["response_seconds"] for item in report["details"]
-        ],
-    }
-)
-
-with st.container(border=True):
-    st.subheader("Response time")
-    st.bar_chart(
-        response_data,
-        x="Question",
-        y="Response time",
-        x_label="Question",
-        y_label="Seconds",
-        alt="Response time for each evaluation question",
-    )
-    st.caption(
-        f"Mean: {summary['average_response_seconds']:.2f} seconds · "
-        f"P95: {summary['p95_response_seconds']:.2f} seconds"
-    )
-
-detail_rows = [
-    {
-        "Question": item["question"],
-        "Answer result": "Pass" if item["answer_passed"] else "Fail",
-        "Retrieval result": "Pass" if item["retrieval_passed"] else "Fail",
-        "Expected source": item["expected_source"],
-        "Retrieved sources": ", ".join(item["retrieved_sources"]),
-        "Response time": item["response_seconds"],
-    }
-    for item in report["details"]
-]
-
-with st.container(border=True):
-    st.subheader("Evaluation details")
-    st.dataframe(
-        detail_rows,
-        hide_index=True,
-        alt="Results for each evaluated question",
-        column_config={
-            "Response time": st.column_config.NumberColumn(
-                "Response time (s)", format="%.2f"
-            )
-        },
-    )
-
-with st.container(border=True):
-    st.subheader("Automated tests")
-    st.table(
-        {
-            "Passing tests": str(tests["passed"]),
-            "Failed tests": str(tests["failed"]),
-            "Errors": str(tests["errors"]),
-            "Test pass rate": f"{tests['pass_rate']:.1%}",
-        },
-        border="horizontal",
-        width="content",
-    )
 ```
 
-The Evaluation page now has two intentionally different data sources:
+The four cards and blue bar chart use the same linear scores:
 
-| Section | Source | What it can claim |
+| Metric | Calculation | Meaning |
 | --- | --- | --- |
-| Latest chat activity | `st.session_state.chat_activity` | Question, answer, latency, retrieved sources, and success/failure for the current browser session |
-| Labeled benchmark | `evaluation/results.json` | Accuracy and retrieval quality against expected answers and sources |
+| Reliability | `100` for a completed response, otherwise `0` | Whether the chat request completed without the app's failure response |
+| Retrieval | `min(source_count / 4, 1) * 100` | Twenty-five points per retrieved passage, capped at four passages |
+| Latency | `max(0, 100 - response_seconds * 10)` | Starts at 100 and loses ten points for each second |
+| Overall | Mean of reliability, retrieval, and latency | A compact operational score for the latest response |
 
-Do not merge live questions into the accuracy percentage automatically. A live
-question has no expected answer terms or expected source, so calling it correct
-or incorrect would be misleading. Add a reviewed case to
-`evaluation/test_questions.json` when it should become part of the benchmark.
-
-Converting all automated-test table values to strings avoids mixing integers
-and formatted percentages in one Arrow column.
-
-Keyword checks are transparent but limited. With only two evaluation questions,
-one failure changes a score by 50 percentage points. A serious evaluation set
-should include manually reviewed questions, expected evidence, answer
-correctness, faithfulness, refusal behavior, latency, and cost.
+These are operational diagnostics, not semantic answer-quality measurements.
+A successful response can still be factually wrong, and retrieving four passages
+does not prove that the passages are relevant. Continue using
+`evaluation/test_questions.json` and the CLI evaluation commands when you need
+reviewed accuracy and retrieval-quality checks. The Streamlit page neither reads
+nor rewrites `evaluation/test_questions.json` or `evaluation/results.json`.
 
 ---
 
@@ -1795,7 +1861,8 @@ python -m evaluation.run_evaluation
 ```
 
 The first two commands provide focused console output. The third writes the
-combined report consumed by the Evaluation page.
+offline benchmark to `evaluation/results.json`; the live Evaluation page does
+not consume that file.
 
 Finally, launch the Streamlit interface:
 
@@ -1812,12 +1879,13 @@ Use this manual checklist:
 - The source expander shows the retrieved text.
 - A question not covered by the document produces an honest fallback instead of an invented answer.
 - The sidebar contains registered **Chat** and **Evaluation** pages.
-- The Evaluation page shows accuracy, retrieval quality, latency, and test health.
-- The response-time chart and per-question results match `evaluation/results.json`.
-- After asking a new Chat question, **Latest chat activity** shows its question,
-  answer, latency, retrieved passages, sources, and response status without
-  requiring **Run evaluation**.
-- **Run evaluation** updates only the labeled benchmark questions.
+- After asking a new Chat question, **Latest chat activity** shows overall,
+  reliability, retrieval, and latency scores in one metric row.
+- The four blue bars match the values displayed in the metric cards.
+- The latest question, answer, timestamp, sources, raw response time, retrieved
+  passage count, and recent activity table update from session state.
+- `python -m evaluation.run_evaluation` continues to write the separate offline
+  benchmark to `evaluation/results.json`.
 
 ---
 
@@ -1862,22 +1930,11 @@ page.run()
 Do not use `app/ui/streamlit_app.py` in `st.page_link` from this entry point.
 The router already renders navigation for its registered pages.
 
-### Evaluation page says no report was found
-
-Index the evaluation document and generate the combined report:
-
-```bash
-python -m app.main docs/ai-ml-dl.md
-python -m evaluation.run_evaluation
-```
-
-Confirm that `evaluation/results.json` exists, then reload the Evaluation page.
-
 ### Latest chat does not appear on the Evaluation page
 
-Live chat activity and the benchmark report are separate. Ask a new question on
-the **Chat** page, then switch to **Evaluation** in the same browser tab. You do
-not need to select **Run evaluation** for live activity.
+Ask a new question on the **Chat** page, then switch to **Evaluation** in the
+same browser tab. The page reads directly from `st.session_state.chat_activity`;
+it does not load `evaluation/results.json`.
 
 Only chats created after telemetry was added contain response time and source
 data. Activity is stored in Streamlit session state, so it is cleared when the
@@ -1885,22 +1942,44 @@ browser session ends or the Streamlit server restarts. It is also isolated per
 browser tab. Use persistent storage instead of session state if activity must be
 shared across users or survive restarts.
 
-The benchmark table still shows only cases from
-`evaluation/test_questions.json`. Add a reviewed expected source and expected
-answer terms there, then select **Run evaluation**, to include a question in the
-accuracy and retrieval-quality scores.
+For reviewed accuracy metrics, add expected sources and answer terms to
+`evaluation/test_questions.json`, then run
+`python -m evaluation.run_evaluation` in the terminal. The result remains an
+offline artifact and is not displayed on the live dashboard.
+
+### Linear score looks high for a poor answer
+
+The dashboard score measures operation, not correctness. Reliability records
+whether the request completed, retrieval counts passages without judging their
+relevance, and latency rewards faster responses. Use the reviewed CLI benchmark
+for factual answer and expected-source checks.
+
+### Page icon is not visible in the page content
+
+`page_icon="📚"` in `st.set_page_config` configures the browser-tab favicon;
+it does not render an icon in the page body. The visible book icons in the chat
+heading come from `st.title("📚 SmartDoc RAG chatbot 📚")`. If the browser-tab
+favicon is stale, perform a hard refresh or reopen the tab because browsers can
+cache favicons.
 
 ### Empty or poor answers
 
-- Confirm that documents were indexed.
+- Confirm that documents appear under **Indexed in this session**.
 - Open **Retrieved sources** and inspect what retrieval returned.
 - Increase `RETRIEVAL_K` cautiously.
 - Try smaller chunks for fact lookup or larger chunks for ideas needing more context.
 - Check whether scanned PDFs contain extractable text; image-only PDFs require OCR, which this version does not implement.
 
+### PDF is uploaded but not visible
+
+- Select **Index documents**; choosing a file alone does not activate or preview it.
+- Expand its filename under **Indexed in this session**.
+- Install dependencies from the updated requirements so `streamlit-pdf` is present: `python -m pip install -r requirements.txt`.
+- The preview is session-scoped. Refreshing into a new session requires uploading and indexing the file again.
+
 ### Duplicate or outdated results
 
-The tutorial app only adds records. During development, delete `.chroma/` and re-index. In production, assign stable IDs and implement document replacement and deletion.
+Chat and evaluation now use different collections, and chat retrieval is filtered by current-session document IDs. Old `ai-ml-dl.md` chunks therefore cannot leak into normal chat. The tutorial still adds records rather than replacing them; in production, assign deterministic chunk IDs and implement document upsert and deletion. During development, deleting `.chroma/` clears both collections and should be used only when a complete reset is intended.
 
 ### Model name or access errors
 
