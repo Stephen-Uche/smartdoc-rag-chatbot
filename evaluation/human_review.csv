@@ -1,0 +1,2 @@
+id,correctness,faithfulness,relevance,citation_support,reviewer_notes
+factual-001,5,5,5,5,"Correct and directly supported by the cited passage"
