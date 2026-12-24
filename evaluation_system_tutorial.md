@@ -19,22 +19,29 @@ The finished workflow will:
 Open a terminal and run:
 
 ```bash
+# Open the project directory.
 cd /Users/stephenucheosedumme/smartdoc-rag-chatbot
+# Create an isolated Python environment.
 python3 -m venv .venv
+# Activate the virtual environment on macOS or Linux.
 source .venv/bin/activate
+# Update pip inside the active environment.
 python -m pip install --upgrade pip
+# Install the project's dependencies.
 pip install -r requirements.txt
 ```
 
 On Windows PowerShell, activate the environment with:
 
 ```powershell
+# Activate the virtual environment in PowerShell.
 .venv\Scripts\Activate.ps1
 ```
 
 Check that Python can import the project:
 
 ```bash
+# Check that Python can import the project package.
 python -c "import app; print('SmartDoc import succeeded')"
 ```
 
@@ -43,30 +50,45 @@ python -c "import app; print('SmartDoc import succeeded')"
 Copy the example configuration:
 
 ```bash
+# Create local settings from the example file.
 cp .env.example .env
 ```
 
 Open `.env` and add a real API key. For the first evaluation run, use top-5 retrieval:
 
 ```dotenv
+# Set your API key in this local file.
 OPENAI_API_KEY="your-real-api-key"
+# Choose the model that generates answers.
 OPENAI_CHAT_MODEL=gpt-4o-mini
+# Choose the model that embeds documents and questions.
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+# Set the directory where Chroma keeps its index.
 CHROMA_PERSIST_DIRECTORY=.chroma
+# Choose the collection used by the CLI evaluator.
 CHROMA_COLLECTION_NAME=smartdoc
+# Choose the separate collection used by chat uploads.
 CHROMA_CHAT_COLLECTION_NAME=smartdoc_chat
+# Set the target chunk length in characters.
 CHUNK_SIZE=500
+# Repeat some text across neighboring chunks to preserve context.
 CHUNK_OVERLAP=75
+# Set the default number of retrieved chunks.
 RETRIEVAL_K=5
 ```
 
 Do not commit `.env`. Confirm that `.gitignore` contains these entries:
 
 ```gitignore
+# Keep local credentials out of version control.
 .env
+# Exclude the machine-specific virtual environment.
 .venv/
+# Exclude the local vector index.
 .chroma/
+# Exclude generated Python bytecode.
 __pycache__/
+# Exclude pytest's local cache.
 .pytest_cache/
 ```
 
@@ -77,6 +99,7 @@ The project's `RecursiveCharacterTextSplitter` interprets `CHUNK_SIZE` and `CHUN
 Run:
 
 ```bash
+# Run the test suite with compact output.
 python -m pytest -q
 ```
 
@@ -91,6 +114,7 @@ This repository includes `docs/ai-ml-dl.md` and `docs/ai-ml-dl.pdf`. Use one ver
 For the Markdown version, run:
 
 ```bash
+# Index the Markdown source used for evaluation.
 python -m app.main docs/ai-ml-dl.md
 ```
 
@@ -159,16 +183,21 @@ from app.retrieval.vector_store import get_vector_store
 
 
 def main() -> None:
+    # Open the configured Chroma collection.
     store = get_vector_store()
+    # Read stored text and metadata together.
     data = store.get(include=["documents", "metadatas"])
 
+    # Keep each chunk paired with its ID and metadata.
     for chroma_id, text, metadata in zip(
         data["ids"], data["documents"], data["metadatas"]
     ):
         source = metadata.get("source", "unknown")
         chunk_id = metadata.get("chunk_id", "unknown")
+        # Build the source-and-chunk label used in the dataset.
         stable_id = f"{source}::{chunk_id}"
         print(f"\n{stable_id} (Chroma ID: {chroma_id})")
+        # Print a single-line preview of the stored text.
         print(text[:500].replace("\n", " "))
 
 
@@ -179,6 +208,7 @@ if __name__ == "__main__":
 Run it with:
 
 ```bash
+# Look up the chunk IDs before labeling questions.
 python -m evaluation.inspect_chunks
 ```
 
@@ -196,7 +226,9 @@ def recall_at_k(
     relevant = set(relevant_ids)
     if not relevant:
         return 0.0
+    # Use unique IDs from the first k results.
     retrieved = set(retrieved_ids[:k])
+    # Divide the number of relevant hits by the number of labeled chunks.
     return len(retrieved & relevant) / len(relevant)
 
 
@@ -204,10 +236,12 @@ def precision_at_k(
     retrieved_ids: list[str], relevant_ids: list[str], k: int = 5
 ) -> float:
     """Fraction of the first k result positions that are relevant."""
+    # Reject a cutoff that would make precision undefined.
     if k < 1:
         raise ValueError("k must be at least 1")
     relevant = set(relevant_ids)
     retrieved = retrieved_ids[:k]
+    # Count relevant positions and divide by the requested cutoff.
     return sum(item in relevant for item in retrieved) / k
 
 
@@ -216,13 +250,16 @@ def reciprocal_rank(
 ) -> float:
     """Reciprocal position of the first relevant result."""
     relevant = set(relevant_ids)
+    # Rank positions start at one.
     for rank, item in enumerate(retrieved_ids, start=1):
         if item in relevant:
+            # Score the first relevant hit and ignore later hits.
             return 1.0 / rank
     return 0.0
 
 
 def mean(values: list[float]) -> float:
+    # Use zero when there are no scores to average.
     return sum(values) / len(values) if values else 0.0
 ```
 
@@ -236,6 +273,7 @@ Create `evaluation/metrics/answer_metrics.py`:
 import re
 
 
+# List phrases the evaluator recognizes as evidence of refusal.
 REFUSAL_PHRASES = (
     "could not find",
     "cannot find",
@@ -247,21 +285,25 @@ REFUSAL_PHRASES = (
 
 def term_correctness(answer: str, expected_terms: list[str]) -> float:
     """Return the fraction of required terms present in the answer."""
+    # Award full term credit when no terms are required.
     if not expected_terms:
         return 1.0
     normalized = answer.casefold()
+    # Count required terms using case-insensitive substring matching.
     matches = sum(term.casefold() in normalized for term in expected_terms)
     return matches / len(expected_terms)
 
 
 def correctly_refused(answer: str) -> bool:
     normalized = answer.casefold()
+    # Check whether the answer contains a recognized refusal phrase.
     return any(phrase in normalized for phrase in REFUSAL_PHRASES)
 
 
 def citation_numbers(answer: str) -> list[int]:
     """Extract citation numbers from text such as [Source 1]."""
     return [
+        # Convert matched source labels to numeric citation indices.
         int(value)
         for value in re.findall(r"\[Source\s+(\d+)\]", answer, re.I)
     ]
@@ -272,6 +314,7 @@ def citation_accuracy(answer: str, source_count: int) -> float:
     citations = citation_numbers(answer)
     if not citations:
         return 0.0
+    # Count citations that refer to a returned source position.
     valid = sum(1 <= citation <= source_count for citation in citations)
     return valid / len(citations)
 ```
@@ -306,19 +349,23 @@ from evaluation.metrics.retrieval_metrics import (
 )
 
 
+# Resolve paths relative to the repository rather than the working directory.
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "evaluation" / "test_questions.json"
 RESULTS_DIR = ROOT / "evaluation" / "results"
+# Use the same retrieval cutoff for all cases.
 TOP_K = 5
 
 
 def stable_chunk_id(document) -> str:
+    # Keep only the filename so dataset IDs do not depend on absolute paths.
     source = Path(str(document.metadata.get("source", "unknown"))).name
     chunk_id = document.metadata.get("chunk_id", "unknown")
     return f"{source}::{chunk_id}"
 
 
 def run_tests() -> dict:
+    # Run pytest in the current Python environment and capture its output.
     process = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "--tb=no"],
         cwd=ROOT,
@@ -336,18 +383,24 @@ def run_tests() -> dict:
 def evaluate_case(case: dict) -> dict:
     question = case["question"]
 
+    # Measure the standalone retrieval call.
     retrieval_started = time.perf_counter()
+    # Retrieve from the selected collection.
     documents = retrieve_documents(question, k=TOP_K)
     retrieval_seconds = time.perf_counter() - retrieval_started
 
+    # Convert retrieved documents into IDs comparable to the dataset labels.
     retrieved_ids = [stable_chunk_id(document) for document in documents]
     relevant_ids = case["relevant_chunk_ids"]
 
+    # Measure the full answer pipeline, including its retrieval.
     answer_started = time.perf_counter()
+    # Pass the experiment retriever into answer generation.
     result = answer_question(question, k=TOP_K)
     answer_seconds = time.perf_counter() - answer_started
     answer = result["answer"]
 
+    # Score required terms on answerable cases and refusal on the others.
     if case["is_answerable"]:
         correctness = term_correctness(
             answer, case["expected_answer_terms"]
@@ -366,6 +419,7 @@ def evaluate_case(case: dict) -> dict:
         "reference_answer": case["reference_answer"],
         "retrieved_chunk_ids": retrieved_ids,
         "relevant_chunk_ids": relevant_ids,
+        # Retrieval scores apply only to cases with an answer in the corpus.
         "recall_at_5": (
             recall_at_k(retrieved_ids, relevant_ids, TOP_K)
             if case["is_answerable"]
@@ -382,6 +436,7 @@ def evaluate_case(case: dict) -> dict:
             else None
         ),
         "term_correctness": correctness,
+        # Check citation indices against the sources returned with this answer.
         "citation_accuracy": (
             citation_accuracy(answer, len(result["sources"]))
             if case["is_answerable"]
@@ -394,10 +449,12 @@ def evaluate_case(case: dict) -> dict:
 
 
 def numeric(rows: list[dict], key: str) -> list[float]:
+    # Exclude scores that do not apply before computing averages.
     return [float(row[key]) for row in rows if row[key] is not None]
 
 
 def write_csv(rows: list[dict], path: Path) -> None:
+    # Choose which per-case fields to include in the CSV.
     columns = [
         "id", "question", "question_type", "is_answerable",
         "recall_at_5", "precision_at_5", "reciprocal_rank",
@@ -407,21 +464,25 @@ def write_csv(rows: list[dict], path: Path) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
+        # Write one row per case using the selected columns.
         writer.writerows(
             {column: row.get(column) for column in columns} for row in rows
         )
 
 
 def main() -> None:
+    # Load the labeled benchmark and warn if the question count differs.
     cases = json.loads(DATASET.read_text(encoding="utf-8"))
     if len(cases) != 50:
         print(f"Warning: expected 50 cases, found {len(cases)}")
 
     rows = []
+    # Report progress and collect each case's scores.
     for index, case in enumerate(cases, start=1):
         print(f"[{index}/{len(cases)}] {case['question']}")
         rows.append(evaluate_case(case))
 
+    # Combine aggregate scores, acceptance targets, test output and per-case details.
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "questions_evaluated": len(rows),
@@ -454,6 +515,7 @@ def main() -> None:
         "details": rows,
     }
 
+    # Create the output directory before saving the reports.
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / "evaluation_results.json").write_text(
         json.dumps(report, indent=2), encoding="utf-8"
@@ -489,31 +551,37 @@ from evaluation.metrics.retrieval_metrics import (
 )
 
 
+# Verify that retrieving two of three relevant chunks gives two-thirds recall.
 def test_recall_at_5():
     retrieved = ["a", "x", "b", "y", "z"]
     assert recall_at_k(retrieved, ["a", "b", "c"], 5) == pytest.approx(2 / 3)
 
 
+# Verify that two relevant slots out of five give 0.4 precision.
 def test_precision_at_5():
     retrieved = ["a", "x", "b", "y", "z"]
     assert precision_at_k(retrieved, ["a", "b"], 5) == pytest.approx(0.4)
 
 
+# Verify that the first relevant result at rank two gives 0.5.
 def test_reciprocal_rank():
     assert reciprocal_rank(["x", "b", "a"], ["a", "b"]) == 0.5
 
 
+# Verify that matching one of two required terms gives partial credit.
 def test_term_correctness_is_partial():
     answer = "Deep learning uses neural networks."
     assert term_correctness(answer, ["machine learning", "neural networks"]) == 0.5
 
 
+# Check that a documented refusal phrase is recognized.
 def test_refusal_detection():
     assert correctly_refused(
         "The information is not available in the documents."
     )
 
 
+# Check that one valid citation out of two gives 0.5.
 def test_citation_accuracy():
     assert citation_accuracy("Claim [Source 1] [Source 3]", 2) == 0.5
 ```
@@ -521,6 +589,7 @@ def test_citation_accuracy():
 Run all tests again:
 
 ```bash
+# Run the test suite with compact output.
 python -m pytest -q
 ```
 
@@ -529,6 +598,7 @@ python -m pytest -q
 Run the evaluator from the project root:
 
 ```bash
+# Evaluate the benchmark and write JSON and CSV reports.
 python -m evaluation.run_evaluation
 ```
 
@@ -543,6 +613,7 @@ evaluation/results/
 Open the JSON summary:
 
 ```bash
+# Print the summary from the saved JSON report.
 python -c "import json; print(json.dumps(json.load(open('evaluation/results/evaluation_results.json'))['summary'], indent=2))"
 ```
 
@@ -610,8 +681,10 @@ from app.ingestion.text_processor import split_documents
 from app.retrieval.vector_store import add_documents
 
 
+# Resolve paths relative to the repository rather than the working directory.
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = [ROOT / "docs" / "ai-ml-dl.md"]
+# Define each configuration as a name, chunk size and overlap.
 CONFIGURATIONS = [
     ("small", 250, 40),
     ("medium", 500, 75),
@@ -620,19 +693,24 @@ CONFIGURATIONS = [
 
 
 def main() -> None:
+    # Load the same source documents for every configuration.
     documents = load_documents(SOURCE_FILES)
     rows = []
 
     for name, chunk_size, overlap in CONFIGURATIONS:
+        # Give each configuration its own Chroma collection.
         collection = f"smartdoc_eval_{name}"
         started = time.perf_counter()
+        # Split the source text using this configuration's settings.
         chunks = split_documents(
             documents,
             chunk_size=chunk_size,
             chunk_overlap=overlap,
         )
+        # Embed and index the chunks in the experiment collection.
         add_documents(chunks, collection_name=collection)
         elapsed = time.perf_counter() - started
+        # Record the chunk count and elapsed indexing time.
         rows.append(
             {
                 "configuration": name,
@@ -645,11 +723,13 @@ def main() -> None:
         )
         print(f"Indexed {collection}: {len(chunks)} chunks")
 
+    # Choose where to write the index comparison CSV.
     output = ROOT / "evaluation" / "results" / "chunking_indexes.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
         writer.writeheader()
+        # Write one row per chunking configuration.
         writer.writerows(rows)
 
 
@@ -660,12 +740,14 @@ if __name__ == "__main__":
 Run it once:
 
 ```bash
+# Build the experiment indexes and record their sizes and timings.
 python -m evaluation.compare_chunking
 ```
 
 Then evaluate each collection. Add a `collection_name` argument to `evaluate_case()` and pass it to retrieval:
 
 ```python
+# Retrieve from the selected collection.
 documents = retrieve_documents(
     question,
     k=TOP_K,
@@ -676,6 +758,7 @@ documents = retrieve_documents(
 The current `answer_question()` does not expose `collection_name`. To support isolated experiments, update its call by injecting a retriever:
 
 ```python
+# Adapt the retriever to the answer pipeline while keeping the collection fixed.
 def experiment_retriever(question: str, k: int | None):
     return retrieve_documents(
         question,
@@ -684,6 +767,7 @@ def experiment_retriever(question: str, k: int | None):
     )
 
 
+# Pass the experiment retriever into answer generation.
 result = answer_question(
     question,
     k=TOP_K,
@@ -706,14 +790,18 @@ Change only chunk size and overlap. Keep the document set, questions, embedding 
 The design calls for Ruff and type checking, but they are not currently listed in `requirements.txt`. Install development tools:
 
 ```bash
+# Install the linting and type-checking tools.
 pip install ruff mypy
 ```
 
 Run:
 
 ```bash
+# Run the linter on the application, evaluation and tests.
 ruff check app evaluation tests
+# Check formatting without rewriting files.
 ruff format --check app evaluation tests
+# Type-check the application and evaluation code.
 mypy app evaluation --ignore-missing-imports
 ```
 
@@ -782,6 +870,7 @@ Typical interpretations are:
 Start the app:
 
 ```bash
+# Start the Streamlit interface locally.
 streamlit run app/ui/streamlit_app.py
 ```
 
