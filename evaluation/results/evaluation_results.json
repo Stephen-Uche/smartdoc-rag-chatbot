@@ -1,0 +1,1343 @@
+{
+  "generated_at": "2026-12-24T20:17:24.220408+00:00",
+  "questions_evaluated": 50,
+  "summary": {
+    "recall_at_5": 0.9270833333333334,
+    "precision_at_5": 0.335,
+    "mrr": 0.9166666666666666,
+    "answer_correctness": 0.9166666666666666,
+    "citation_accuracy": 0.95,
+    "unanswerable_handling": 1.0,
+    "average_answer_seconds": 1.87518
+  },
+  "targets": {
+    "recall_at_5": 0.9,
+    "precision_at_5": 0.8,
+    "mrr": 0.85,
+    "answer_correctness": 0.85,
+    "citation_accuracy": 0.95,
+    "unanswerable_handling": 0.9
+  },
+  "code_quality": {
+    "passed": true,
+    "exit_code": 0,
+    "output": ".................                                                        [100%]\n=============================== warnings summary ===============================\n.venv/lib/python3.14/site-packages/langsmith/_internal/_beta_decorator.py:92: 17 warnings\n  /Users/stephenucheosedumme/smartdoc-rag-chatbot/.venv/lib/python3.14/site-packages/langsmith/_internal/_beta_decorator.py:92: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead\n    if asyncio.iscoroutinefunction(func):\n\napp/ingestion/document_loader.py:4\n  /Users/stephenucheosedumme/smartdoc-rag-chatbot/app/ingestion/document_loader.py:4: DeprecationWarning: `langchain-community` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-community/issues/674 for details and migration guidance toward standalone integration packages.\n    from langchain_community.document_loaders import PyPDFLoader, TextLoader\n\n.venv/lib/python3.14/site-packages/chromadb/telemetry/opentelemetry/__init__.py:128\n  /Users/stephenucheosedumme/smartdoc-rag-chatbot/.venv/lib/python3.14/site-packages/chromadb/telemetry/opentelemetry/__init__.py:128: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead\n    if asyncio.iscoroutinefunction(f):\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n17 passed, 19 warnings in 0.57s"
+  },
+  "details": [
+    {
+      "id": "factual-001",
+      "question": "What is deep learning?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "Deep Learning (DL) is a branch of Machine Learning (ML) that uses artificial neural networks with multiple layers to learn complex patterns, such as recognizing images and speech. It is a subset of ML, which in turn is a subset of Artificial Intelligence (AI) [Source 1].",
+      "reference_answer": "Deep learning is a branch of machine learning that uses multilayer neural networks.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::0",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::0"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.917,
+      "answer_seconds": 2.993
+    },
+    {
+      "id": "factual-002",
+      "question": "Which broader field contains machine learning?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "Machine learning (ML) is a subset of artificial intelligence (AI) [Source 1].",
+      "reference_answer": "Machine learning is a subset of artificial intelligence.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::0",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::15"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::0",
+        "ai-ml-dl.md::1"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.2,
+      "answer_seconds": 1.533
+    },
+    {
+      "id": "factual-003",
+      "question": "What kind of output does regression predict?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "Regression predicts a **continuous numerical value** based on input data [Source 1].",
+      "reference_answer": "Regression predicts numerical values, typically continuous ones.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::1"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::5"
+      ],
+      "recall_at_5": 0.5,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.212,
+      "answer_seconds": 1.023
+    },
+    {
+      "id": "factual-004",
+      "question": "In Y = \u03b2\u2080 + \u03b2\u2081X + \u03b5, what is \u03b2\u2080?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "In the regression model **Y = \u03b2\u2080 + \u03b2\u2081X + \u03b5**, **\u03b2\u2080 (Beta 0)** is called the **intercept**, which represents the value of Y when X is equal to 0 [Source 2].",
+      "reference_answer": "\u03b2\u2080 is the intercept, the fitted value when X is zero.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::17"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::3"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.5,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.225,
+      "answer_seconds": 2.125
+    },
+    {
+      "id": "factual-005",
+      "question": "What does \u03b5 represent in the linear regression equation?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "In the linear regression equation \\( Y = \u03b2\u2080 + \u03b2\u2081X + \u03b5 \\), \\( \u03b5 \\) represents the **error term**, which accounts for the unexplained variation in the dependent variable \\( Y \\) that is not captured by the independent variable \\( X \\) and the model parameters [Source 2].",
+      "reference_answer": "It is the error term, representing unexplained variation.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::3"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.5,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.209,
+      "answer_seconds": 2.451
+    },
+    {
+      "id": "factual-006",
+      "question": "Name two classification models listed in the notes.",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "Two classification models listed in the notes are **Logistic Regression** and **Support Vector Machine (SVM)** [Source 6].",
+      "reference_answer": "Logistic regression and decision trees are two examples.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::13"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::5"
+      ],
+      "recall_at_5": 0.5,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.5,
+      "term_correctness": 0.5,
+      "citation_accuracy": 0.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.237,
+      "answer_seconds": 1.503
+    },
+    {
+      "id": "factual-007",
+      "question": "What are the four outcomes in a binary confusion matrix?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The four outcomes in a binary confusion matrix are:\n\n1. **True Positive (TP):** Correctly predicted positive.\n2. **True Negative (TN):** Correctly predicted negative.\n3. **False Positive (FP):** Incorrectly predicted positive.\n4. **False Negative (FN):** Incorrectly predicted negative [Source 1].",
+      "reference_answer": "True positive, true negative, false positive and false negative.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::7"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::5"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.219,
+      "answer_seconds": 1.73
+    },
+    {
+      "id": "factual-008",
+      "question": "What is the formula for precision in terms of TP and FP?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The formula for precision in terms of True Positives (TP) and False Positives (FP) is:\n\n\\[\n\\text{Precision}=\\frac{TP}{TP+FP}\n\\]\n\n[Source 1]",
+      "reference_answer": "Precision is TP divided by the sum of TP and FP.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::17",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::6"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.197,
+      "answer_seconds": 1.947
+    },
+    {
+      "id": "factual-009",
+      "question": "What is the formula for recall in terms of TP and FN?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The formula for recall in terms of TP (True Positive) and FN (False Negative) is:\n\n\\[\n\\text{Recall}=\\frac{TP}{TP+FN}\n\\]\n\n[Source 1]",
+      "reference_answer": "Recall is TP divided by the sum of TP and FN.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::7"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.189,
+      "answer_seconds": 1.553
+    },
+    {
+      "id": "factual-010",
+      "question": "Which measurement scale has ordered categories such as gold, silver and bronze?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The measurement scale with ordered categories such as gold, silver, and bronze is called **ordinal data**. This type of data has categories with a meaningful order or ranking [Source 1].",
+      "reference_answer": "That is an ordinal scale.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::3"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::8"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.208,
+      "answer_seconds": 1.735
+    },
+    {
+      "id": "factual-011",
+      "question": "What random forest hyperparameter is given as an example?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The random forest hyperparameter given as an example is the \"number of trees\" in a Random Forest [Source 1].",
+      "reference_answer": "The number of trees is a hyperparameter.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::1"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::9"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.208,
+      "answer_seconds": 1.33
+    },
+    {
+      "id": "factual-012",
+      "question": "How many classifiers does one-vs-one train for the example with three classes?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "For an example with three classes (A, B, C), the One-vs-One (OvO) algorithm trains a separate classifier for every pair of classes. This results in a total of three classifiers: A vs B, A vs C, and B vs C [Source 1].",
+      "reference_answer": "It trains three classifiers, one for each pair.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::10"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.216,
+      "answer_seconds": 2.034
+    },
+    {
+      "id": "factual-013",
+      "question": "Which regularization method can make some coefficients exactly zero?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The regularization method that can make some coefficients exactly zero is **L1 (Lasso)** regularization [Source 1].",
+      "reference_answer": "L1 regularization, also called Lasso.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::13"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::11"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.199,
+      "answer_seconds": 1.645
+    },
+    {
+      "id": "factual-014",
+      "question": "What is the mathematical relationship between RMSE and MSE?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "The mathematical relationship between RMSE (Root Mean Squared Error) and MSE (Mean Squared Error) is that RMSE is the square root of MSE. Specifically, the formula for RMSE is:\n\n\\[ RMSE = \\sqrt{MSE} \\]\n\nThis indicates that RMSE is derived from MSE by taking its square root [Source 1].",
+      "reference_answer": "RMSE is the square root of MSE.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::13"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::15"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.213,
+      "answer_seconds": 2.657
+    },
+    {
+      "id": "factual-015",
+      "question": "Which kind of learning uses inputs with known correct outputs?",
+      "question_type": "factual",
+      "is_answerable": true,
+      "answer": "Supervised learning uses inputs with known correct outputs [Source 4].",
+      "reference_answer": "Supervised learning uses labeled data.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::16"
+      ],
+      "recall_at_5": 0.5,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.3333333333333333,
+      "term_correctness": 0.5,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.192,
+      "answer_seconds": 1.104
+    },
+    {
+      "id": "explanation-001",
+      "question": "Why should Julia reserve the test set while choosing among regression models?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "Julia should reserve the test set for final evaluation to ensure that the model selection process does not bias the performance assessment. The test set should only be used after choosing the model to provide an unbiased estimate of how the selected model will perform on unseen data. This approach helps maintain the integrity of the evaluation process and prevents overfitting to the training data [Source 1].",
+      "reference_answer": "She should compare cross-validation results on the training data and use the test set for final evaluation of the selected model.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::8"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::1"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 0.5,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.208,
+      "answer_seconds": 2.18
+    },
+    {
+      "id": "explanation-002",
+      "question": "How should you interpret an RMSE of \u20ac10,000 for a house-price model?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "An RMSE of \u20ac10,000 for a house-price prediction model indicates that the typical prediction error is approximately \u20ac10,000. This means that the predicted house prices are, on average, \u20ac10,000 away from the actual prices, reflecting the model's accuracy in its predictions [Source 1].",
+      "reference_answer": "It indicates a typical prediction error of about \u20ac10,000, with larger errors carrying more weight.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::13"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::4"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 0.6666666666666666,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.219,
+      "answer_seconds": 1.827
+    },
+    {
+      "id": "explanation-003",
+      "question": "How does a confusion matrix help evaluate a classifier?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "A Confusion Matrix helps evaluate a classifier by comparing predicted results with actual results. It contains four outcomes: True Positive (TP), True Negative (TN), False Positive (FP), and False Negative (FN). This allows for the calculation of metrics such as accuracy, precision, and recall, providing insights into how many predictions are correct or incorrect [Source 1].",
+      "reference_answer": "It compares predicted classes with actual classes and counts the four outcome types used to compute metrics such as precision and recall.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::5"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.231,
+      "answer_seconds": 1.613
+    },
+    {
+      "id": "explanation-004",
+      "question": "Why is high precision useful for a spam filter?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "High precision is useful for a spam filter because it indicates that a large proportion of the emails predicted as spam are actually spam. This means that the filter is effective at minimizing false positives, which are legitimate emails incorrectly classified as spam. A high precision ensures that users do not miss important emails, thereby enhancing the reliability of the spam filter's positive predictions [Source 1].",
+      "reference_answer": "High precision means most flagged messages are spam, so relatively few legitimate messages are false positives.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::17"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::6"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.222,
+      "answer_seconds": 1.929
+    },
+    {
+      "id": "explanation-005",
+      "question": "Why would a disease screening team care about high recall?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "A disease screening team would care about high recall because it indicates that few actual positive cases (patients with the disease) are missed. High recall ensures that most patients who have the disease are correctly identified, which is crucial for timely treatment and management of the disease [Source 1].",
+      "reference_answer": "High recall means the model identifies most patients who have the disease and misses relatively few actual cases.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::12"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::7"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.235,
+      "answer_seconds": 1.812
+    },
+    {
+      "id": "explanation-006",
+      "question": "How could shirt colors become ordinal data?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "Shirt colors can become ordinal data if they are ranked by a certain criterion, such as attractiveness. For example, while shirt colors like red, green, and blue are generally considered nominal (having no inherent order), if they are evaluated based on how attractive they are perceived to be, they can be interpreted as ordinal data due to the meaningful ranking established by that evaluation [Source 1].",
+      "reference_answer": "Colors normally have no inherent order, but ranking them by attractiveness makes the categories ordinal.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::2"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::8"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.204,
+      "answer_seconds": 2.563
+    },
+    {
+      "id": "explanation-007",
+      "question": "Why are model parameters and hyperparameters optimized differently?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "Model parameters and hyperparameters are optimized differently because parameters are learned from data during training by minimizing the loss function, while hyperparameters are set before training and are optimized by testing different settings using methods like Grid Search and Cross-Validation [Source 1].",
+      "reference_answer": "Parameters are learned by minimizing the loss during training. Hyperparameters control training and are selected by comparing settings, for example through cross-validation.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::12"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::9"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.192,
+      "answer_seconds": 1.65
+    },
+    {
+      "id": "explanation-008",
+      "question": "How does adding a penalty to the loss help a model generalize?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "Adding a penalty to the loss function helps a model generalize better by reducing model complexity, which in turn prevents overfitting. Regularization techniques, such as L1 (Lasso) and L2 (Ridge), add penalties for large model coefficients, encouraging the model to focus on the most important features and avoid learning unnecessary details or noise from the training data. This balance improves predictions on unseen data [Source 1].",
+      "reference_answer": "Regularization adds a penalty for large coefficients and limits complexity, which can reduce overfitting to noise.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::10"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::12"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.225,
+      "answer_seconds": 2.025
+    },
+    {
+      "id": "explanation-009",
+      "question": "How does minimizing MSE determine regression coefficients?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "Minimizing the Mean Squared Error (MSE) determines regression coefficients by adjusting the unknown parameters **\u03b2\u2080, \u03b2\u2081, \u2026, \u03b2\u209a** to find the smallest possible MSE. This process involves making predictions using the regression model, calculating the errors between actual and predicted values, squaring those errors, and then averaging them. The best parameter estimates are those that minimize the average squared difference between actual and predicted values, effectively optimizing the model's performance [Source 1].",
+      "reference_answer": "Compute predictions and their squared errors, average the errors, and adjust the coefficients to minimize that average.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::14"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.202,
+      "answer_seconds": 3.588
+    },
+    {
+      "id": "explanation-010",
+      "question": "Why is the prediction interval wider than the confidence interval in the house-price example?",
+      "question_type": "explanation",
+      "is_answerable": true,
+      "answer": "The prediction interval is wider than the confidence interval because it includes both the uncertainty in the estimated mean and the variability of individual observations. In the house-price example, the confidence interval estimates the range for the average house price, while the prediction interval estimates the range for an individual house price, which accounts for more variability, thus resulting in a wider range [Source 1].",
+      "reference_answer": "It includes uncertainty in the estimated mean as well as variability in individual prices.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::17",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::2"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::17"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.207,
+      "answer_seconds": 2.455
+    },
+    {
+      "id": "complex-001",
+      "question": "For house-price prediction, what type of problem is it, how should Julia compare candidate models, and what would lower RMSE mean?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "For house-price prediction, it is a **regression problem** as it involves predicting a numerical value (the price of a house). Julia should compare candidate models using **K-Fold Cross-Validation** on her training data, evaluating their performance based on RMSE or MAE. A **lower RMSE** indicates better predictions, meaning the model's typical prediction error is smaller, leading to more accurate estimates of house prices [Source 1][Source 2][Source 5].",
+      "reference_answer": "It is a regression problem. Compare models using cross-validation on the training data. Lower RMSE means better predictions on that measure.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::1"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::4"
+      ],
+      "recall_at_5": 0.75,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.214,
+      "answer_seconds": 2.653
+    },
+    {
+      "id": "complex-002",
+      "question": "A housing system forecasts a sale price and labels listings as high or low demand. Which task is regression and which is classification?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "In the housing system example, forecasting a sale price is a **regression task** because it involves predicting a continuous numerical value. Labeling listings as high or low demand is a **classification task** because it involves predicting a category or class. [Source 2]",
+      "reference_answer": "Forecasting a numerical sale price is regression. Predicting a high or low label is classification.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::11"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::5"
+      ],
+      "recall_at_5": 0.6666666666666666,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.194,
+      "answer_seconds": 1.929
+    },
+    {
+      "id": "complex-003",
+      "question": "Which confusion-matrix errors matter most to precision and recall when identifying spam?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "In the context of identifying spam, the confusion matrix errors that matter most to precision and recall are:\n\n- **Precision** is affected by **False Positives (FP)**, as it measures how many predicted positive cases (spam) are actually correct. A high number of false positives will lower precision.\n\n- **Recall** is influenced by **False Negatives (FN)**, as it measures how many actual positive cases (spam) are correctly identified. A high number of false negatives will lower recall.\n\nThus, for precision, minimizing false positives is crucial, while for recall, minimizing false negatives is essential [Source 1][Source 2][Source 3].",
+      "reference_answer": "False positives are legitimate emails flagged as spam and lower precision. False negatives are spam emails missed by the filter and lower recall.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::7"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.193,
+      "answer_seconds": 2.087
+    },
+    {
+      "id": "complex-004",
+      "question": "A model scores well on training data and poorly on validation data. What bias-variance issue does this suggest, and which technique can shrink its coefficients?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "The scenario described suggests a **high variance** issue, indicating that the model is overfitting the training data and failing to generalize to the validation data. To address this, **regularization** can be applied, which helps shrink the model's coefficients. Specifically, techniques like **L1 (Lasso)** or **L2 (Ridge)** regularization can be used to reduce the complexity of the model and improve its performance on unseen data [Source 1].",
+      "reference_answer": "It suggests overfitting and high variance. Regularization can shrink coefficients, with L2 shrinking them toward zero.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::9"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::12"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.8,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.228,
+      "answer_seconds": 2.23
+    },
+    {
+      "id": "complex-005",
+      "question": "If a model scores poorly on both training and validation data, how does the bias-variance trade-off explain it and what change could help?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "If a model scores poorly on both training and validation data, it indicates **underfitting**, which is a result of high bias. This means the model is too simple to capture important patterns in the data. According to the bias-variance trade-off, to address underfitting, one could use a more complex model, add useful features, or reduce regularization [Source 3].",
+      "reference_answer": "It suggests underfitting and high bias. A more complex model, useful new features, or weaker regularization could help.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::9"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::12"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.202,
+      "answer_seconds": 2.153
+    },
+    {
+      "id": "complex-006",
+      "question": "For three image categories, name one classifier from the notes and explain how one-vs-one and one-vs-rest organize the training tasks.",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "One classifier mentioned in the notes is the **Random Forest Classifier**. \n\nFor three image categories (let's say A, B, and C):\n\n- **One-vs-One (OvO):** This approach trains a separate classifier for every pair of classes. For the three classes, it would train classifiers for A vs B, A vs C, and B vs C. The final prediction is made based on which class receives the most votes from these classifiers.\n\n- **One-vs-Rest (OvR):** This method trains one classifier for each class against all other classes. For the three classes, it would train classifiers for A vs (B, C), B vs (A, C), and C vs (A, B). The class with the highest score from its respective classifier wins the prediction.\n\nBoth methods are used for multiclass classification [Source 1].",
+      "reference_answer": "A decision tree is one option. One-vs-one trains on pairs of classes, and one-vs-rest trains each class against all the others.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::11"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 0.6666666666666666,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.204,
+      "answer_seconds": 3.991
+    },
+    {
+      "id": "complex-007",
+      "question": "For numerical sales prediction, what loss is used to estimate regression coefficients and which related metric reports errors in sales units?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "The loss used to estimate regression coefficients for numerical sales prediction is the **Mean Squared Error (MSE)** [Source 1]. The related metric that reports errors in sales units is the **Root Mean Squared Error (RMSE)** [Source 2].",
+      "reference_answer": "Minimize MSE to estimate the coefficients. Report RMSE to express errors in the same units as sales.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::3"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::15"
+      ],
+      "recall_at_5": 0.75,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.21,
+      "answer_seconds": 1.43
+    },
+    {
+      "id": "complex-008",
+      "question": "Why is predicting prices from known past sale prices supervised regression, while grouping customers by behavior is unsupervised?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "Predicting prices from known past sale prices is considered supervised regression because it involves learning from labeled data, where the input (past sale prices) is associated with known outputs (predicted prices). In contrast, grouping customers by behavior is classified as unsupervised learning because it involves discovering patterns or groups in unlabeled data without predefined outputs [Source 1].",
+      "reference_answer": "Price prediction learns from labeled examples and predicts a numerical value. Customer clustering finds groups in unlabeled data.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::14"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::16"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 0.3333333333333333,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.227,
+      "answer_seconds": 2.025
+    },
+    {
+      "id": "complex-009",
+      "question": "In linear regression, how do fitted coefficients differ from settings that control regularization, and what can L1 do to a fitted coefficient?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "In linear regression, fitted coefficients are the values estimated from the training data that minimize the loss function, while settings that control regularization (hyperparameters) are chosen before training to prevent overfitting. Regularization adds a penalty to the loss function based on the size of the coefficients.\n\nSpecifically, L1 regularization (Lasso) can reduce some fitted coefficients to zero, effectively performing variable selection by eliminating less important features from the model [Source 1].",
+      "reference_answer": "Coefficients are learned parameters. Settings that control regularization are hyperparameters. L1 can drive coefficients to zero.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::13"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::9",
+        "ai-ml-dl.md::11"
+      ],
+      "recall_at_5": 0.6666666666666666,
+      "precision_at_5": 0.4,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.21,
+      "answer_seconds": 2.247
+    },
+    {
+      "id": "complex-010",
+      "question": "For a house-price model, which measure summarizes prediction errors and which interval describes uncertainty for one future sale?",
+      "question_type": "complex",
+      "is_answerable": true,
+      "answer": "In a house-price model, the measure that summarizes prediction errors is the **Root Mean Squared Error (RMSE)**, which indicates the typical prediction error. The interval that describes uncertainty for one future sale is the **Prediction Interval (PI)**, which estimates a range where a new individual observation is likely to fall [Source 1].",
+      "reference_answer": "RMSE summarizes prediction errors. A prediction interval gives a range for one new observation.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::17",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::2"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::3",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::17"
+      ],
+      "recall_at_5": 0.75,
+      "precision_at_5": 0.6,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.199,
+      "answer_seconds": 1.865
+    },
+    {
+      "id": "paraphrased-001",
+      "question": "What do you call the approach that learns patterns using many stacked layers of artificial neurons?",
+      "question_type": "paraphrased",
+      "is_answerable": true,
+      "answer": "The approach that learns patterns using many stacked layers of artificial neurons is called **Deep Learning (DL)** [Source 1].",
+      "reference_answer": "Deep learning uses multilayer neural networks.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::0",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::9"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::0"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.218,
+      "answer_seconds": 1.404
+    },
+    {
+      "id": "paraphrased-002",
+      "question": "My learner barely captures the signal even in its practice examples. What is this called?",
+      "question_type": "paraphrased",
+      "is_answerable": true,
+      "answer": "This situation is called **underfitting**, where the model is too simple to learn important patterns in the data. It typically results in poor performance on both training and validation/test data [Source 1].",
+      "reference_answer": "It is underfitting.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::9"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::10"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.233,
+      "answer_seconds": 2.225
+    },
+    {
+      "id": "paraphrased-003",
+      "question": "Of all messages sent to the junk folder, what metric tells me how many really belonged there?",
+      "question_type": "paraphrased",
+      "is_answerable": true,
+      "answer": "The metric that tells you how many messages sent to the junk folder really belonged there is **Precision**. Precision measures how many predicted positive cases (in this case, emails predicted as spam) are actually correct. The formula for Precision is:\n\n\\[ \\text{Precision}=\\frac{TP}{TP+FP} \\]\n\nwhere TP is the number of true positives (correctly predicted spam emails) and FP is the number of false positives (incorrectly predicted spam emails) [Source 8].",
+      "reference_answer": "Precision measures the fraction of flagged messages that really are spam.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::6"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.3333333333333333,
+      "term_correctness": 1.0,
+      "citation_accuracy": 0.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.194,
+      "answer_seconds": 2.627
+    },
+    {
+      "id": "paraphrased-004",
+      "question": "What score tells me the share of genuinely sick patients the screening model managed to catch?",
+      "question_type": "paraphrased",
+      "is_answerable": true,
+      "answer": "The score that tells you the share of genuinely sick patients that the screening model managed to catch is called **Recall**. Recall measures how many actual positive cases are correctly identified by a classification model and is calculated using the formula:\n\n\\[ \\text{Recall}=\\frac{TP}{TP+FN} \\]\n\nwhere TP is the number of true positives (correctly predicted positive cases) and FN is the number of false negatives (positive cases incorrectly predicted as negative) [Source 1].",
+      "reference_answer": "Recall is the share of actual positive cases correctly identified.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::14"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::7"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 1.0,
+      "term_correctness": 1.0,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.205,
+      "answer_seconds": 2.91
+    },
+    {
+      "id": "paraphrased-005",
+      "question": "What is it called when a model finds groups in shopping histories without being told which group each shopper belongs to?",
+      "question_type": "paraphrased",
+      "is_answerable": true,
+      "answer": "It is called **Unsupervised Learning**, where the model learns from unlabeled data to discover hidden patterns or groups, such as grouping customers based on shopping behavior [Source 2].",
+      "reference_answer": "That is unsupervised learning, using clustering to find groups in unlabeled data.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [
+        "ai-ml-dl.md::16"
+      ],
+      "recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "reciprocal_rank": 0.5,
+      "term_correctness": 0.5,
+      "citation_accuracy": 1.0,
+      "correct_refusal": null,
+      "retrieval_seconds": 0.204,
+      "answer_seconds": 1.813
+    },
+    {
+      "id": "unanswerable-001",
+      "question": "What is the company's vacation policy?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::12",
+        "ai-ml-dl.md::11",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.209,
+      "answer_seconds": 1.05
+    },
+    {
+      "id": "unanswerable-002",
+      "question": "What was the final test-set RMSE of Julia's selected model?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::14",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::15"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.204,
+      "answer_seconds": 1.129
+    },
+    {
+      "id": "unanswerable-003",
+      "question": "What street address appears on Julia's driver's license?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::0",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::2"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.262,
+      "answer_seconds": 0.964
+    },
+    {
+      "id": "unanswerable-004",
+      "question": "What was the precise sale date of the house used in the interval example?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::17",
+        "ai-ml-dl.md::16",
+        "ai-ml-dl.md::2",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::8"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.2,
+      "answer_seconds": 1.235
+    },
+    {
+      "id": "unanswerable-005",
+      "question": "What is the serial number of the computer used to train Julia's models?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::4"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.193,
+      "answer_seconds": 1.034
+    },
+    {
+      "id": "unanswerable-006",
+      "question": "How many labeled transactions were collected for the banking fraud example?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::2"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.201,
+      "answer_seconds": 1.234
+    },
+    {
+      "id": "unanswerable-007",
+      "question": "What was the production spam filter's false-positive count last December?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::16"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.211,
+      "answer_seconds": 1.017
+    },
+    {
+      "id": "unanswerable-008",
+      "question": "What is the name of the hospital that collected the 100 patient records in the recall example?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::7",
+        "ai-ml-dl.md::6",
+        "ai-ml-dl.md::5",
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::1"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.202,
+      "answer_seconds": 1.251
+    },
+    {
+      "id": "unanswerable-009",
+      "question": "What is the exact monthly electricity bill for training the image classifier in the notes?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::4",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::15",
+        "ai-ml-dl.md::11"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.293,
+      "answer_seconds": 1.225
+    },
+    {
+      "id": "unanswerable-010",
+      "question": "Who approved the budget for Julia's model training project?",
+      "question_type": "unanswerable",
+      "is_answerable": false,
+      "answer": "I could not find the answer in the uploaded documents.",
+      "reference_answer": "The information is not available in the documents.",
+      "retrieved_chunk_ids": [
+        "ai-ml-dl.md::1",
+        "ai-ml-dl.md::13",
+        "ai-ml-dl.md::8",
+        "ai-ml-dl.md::10",
+        "ai-ml-dl.md::14"
+      ],
+      "relevant_chunk_ids": [],
+      "recall_at_5": null,
+      "precision_at_5": null,
+      "reciprocal_rank": null,
+      "term_correctness": null,
+      "citation_accuracy": null,
+      "correct_refusal": 1.0,
+      "retrieval_seconds": 0.2,
+      "answer_seconds": 1.026
+    }
+  ]
+}

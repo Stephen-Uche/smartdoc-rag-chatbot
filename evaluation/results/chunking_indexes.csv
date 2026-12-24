@@ -1,0 +1,4 @@
+configuration,collection,chunk_size,overlap,chunk_count,index_seconds
+small,smartdoc_eval_small,250,40,81,1.713
+medium,smartdoc_eval_medium,500,75,35,0.681
+large,smartdoc_eval_large,800,120,21,0.301
